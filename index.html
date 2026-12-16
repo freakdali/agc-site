@@ -143,6 +143,9 @@ html,body{touch-action:none;overscroll-behavior:none}
 .titlebox .by{font-size:clamp(12px,3.3vw,20px)!important;letter-spacing:.22em!important;margin-top:4px!important}
 }
 body.reading #storyHead{pointer-events:auto;cursor:pointer}
+.sheetbtn{display:inline-block;margin:4px 0 18px;padding:10px 20px;font:500 13px Unbounded,sans-serif;color:#f4f0fa;text-decoration:none;border:1.5px solid #ffffff88;border-radius:999px;background:rgba(0,0,0,.3);transition:border-color .3s,color .3s}
+.sheetbtn:hover,.sheetbtn:focus-visible{border-color:#39ff14;color:#39ff14}
+@media(max-width:900px),(pointer:coarse){.sheetbtn{font-size:clamp(14px,3.8vw,20px)}}
 </style>
 </head>
 <body>
@@ -194,6 +197,7 @@ body.reading #storyHead{pointer-events:auto;cursor:pointer}
     <div class="sig cmark"></div>
     <p class="crew">Intergalactic Confederation</p>
     <p class="lead">Bring the Chamber to your planet.<br>Booking for festivals, cities and events.</p>
+    <a class="sheetbtn" href="AGC-technical-sheet.pdf" target="_blank" rel="noopener">View technical sheet (PDF)</a>
     <form id="cform">
       <label>Name<input name="n" required autocomplete="name"></label>
       <label>Email<input name="e" type="email" required autocomplete="email"></label>
