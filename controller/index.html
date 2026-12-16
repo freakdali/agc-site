@@ -24,11 +24,15 @@ html,body{margin:0;height:100%;background:#05030a;color:#f4f0fa;font:16px/1.5 'S
 @keyframes pl{0%,100%{opacity:.45}50%{opacity:1}}
 @media(max-width:900px),(pointer:coarse){.head p{font-size:clamp(12px,3.3vw,18px);letter-spacing:.22em}.hint{font-size:clamp(12px,3.2vw,16px)}}
 @media(prefers-reduced-motion:reduce){#status span{animation:none}}
+.kring{position:fixed;z-index:4;width:var(--d);height:var(--d);margin:calc(var(--d)/-2) 0 0 calc(var(--d)/-2);pointer-events:none;opacity:0;transform:scale(.85);transition:opacity .35s,transform .35s}
+.kring.on{opacity:1;transform:scale(1)}
+.kring svg{width:100%;height:100%;overflow:visible}
 </style>
 </head>
 <body>
 <canvas id="gl" aria-label="3D view of the Platonic Dreams controller"></canvas>
 <header class="head"><h1>Platonic Dreams</h1><p>Controller</p></header>
+<div class="kring" id="kring"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="88" fill="rgba(10,8,16,.18)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><path id="karc" fill="none" stroke="#39ff14" stroke-width="5" stroke-linecap="round" style="filter:drop-shadow(0 0 6px #39ff14)"/><g id="kticks"></g><circle id="kdot" r="7" fill="#fff"/></svg></div>
 <div id="status"><span id="pct">Loading 0%</span></div>
 <script type="importmap">
 {"imports":{
@@ -70,15 +74,108 @@ const U={t:{value:0}};
 const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
   x.fillStyle='#9a7a5a';x.fillRect(0,0,1024,1024);
   let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
-  for(let i=0;i<900;i++){const y=rnd()*1024,a=.03+rnd()*.09,w=1+rnd()*3.5,dark=rnd()<.55;x.strokeStyle=dark?`rgba(70,42,20,${a})`:`rgba(205,165,115,${a})`;x.lineWidth=w;x.beginPath();
+  for(let i=0;i<500;i++){const y=rnd()*1024,a=.01+rnd()*.035,w=1+rnd()*3,dark=rnd()<.55;x.strokeStyle=dark?`rgba(70,42,20,${a})`:`rgba(205,165,115,${a})`;x.lineWidth=w;x.beginPath();
     for(let px=0;px<=1024;px+=16){const yy=y+Math.sin(px*.004+y*.02)*14+Math.sin(px*.017+i)*3;px?x.lineTo(px,yy):x.moveTo(px,yy)}x.stroke()}
-  for(let i=0;i<14;i++){const cx=rnd()*1024,cy=rnd()*1024;for(let k=12;k>0;k--){x.strokeStyle=`rgba(80,50,25,${.05})`;x.lineWidth=1.5;x.beginPath();x.ellipse(cx,cy,k*9,k*3,0,0,7);x.stroke()}}
+  for(let i=0;i<0;i++){const cx=rnd()*1024,cy=rnd()*1024;for(let k=12;k>0;k--){x.strokeStyle=`rgba(80,50,25,${.05})`;x.lineWidth=1.5;x.beginPath();x.ellipse(cx,cy,k*9,k*3,0,0,7);x.stroke()}}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})();
-function woodify(mt){mt.onBeforeCompile=sh=>{sh.uniforms.uGrain={value:grain};
+function woodify(mt,cut){mt.onBeforeCompile=sh=>{sh.uniforms.uGrain={value:grain};sh.uniforms.uCut={value:cut?1:0};
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPg;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPg=(modelMatrix*vec4(transformed,1.)).xyz;');
-  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uGrain;varying vec3 vWPg;')
-   .replace('#include <map_fragment>','#include <map_fragment>\nvec3 gw=texture2D(uGrain,vWPg.xz*.18+vec2(0.,vWPg.y*.18)).rgb;float lum=dot(diffuseColor.rgb,vec3(.333));diffuseColor.rgb=mix(gw*1.12,diffuseColor.rgb,smoothstep(.62,.9,lum)*.0+.0)*mix(.55,1.,smoothstep(.15,.6,lum));')};
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uGrain;uniform float uCut;varying vec3 vWPg;')
+   .replace('#include <map_fragment>','#include <map_fragment>\nvec3 gw=texture2D(uGrain,vWPg.xz*.18+vec2(0.,vWPg.y*.18)).rgb;float lum=dot(diffuseColor.rgb,vec3(.333));if(uCut>.5&&lum>.86)discard;diffuseColor.rgb=mix(gw*1.1,diffuseColor.rgb,smoothstep(.62,.9,lum)*.0+.0)*mix(.55,1.,smoothstep(.15,.6,lum));')};
   mt.needsUpdate=true}
+
+// ---------- interactive knobs, knob lights, edge-lit acrylic ----------
+function comps(mesh){ // split a mesh into connected parts, geometry baked to world space
+  mesh.updateMatrixWorld(true);
+  const g=mesh.geometry,pos=g.attributes.position,n=pos.count,idx=g.index?g.index.array:[...Array(n).keys()];
+  const par=new Int32Array(n).map((_,i)=>i);const f=i=>{while(par[i]!==i){par[i]=par[par[i]];i=par[i]}return i};
+  const key=new Map();for(let i=0;i<n;i++){const k=pos.getX(i).toFixed(4)+','+pos.getY(i).toFixed(4)+','+pos.getZ(i).toFixed(4);if(key.has(k))par[f(i)]=f(key.get(k));else key.set(k,i)}
+  for(let t=0;t<idx.length;t+=3){const a=f(idx[t]);par[f(idx[t+1])]=a;par[f(idx[t+2])]=a}
+  const tris=new Map();for(let t=0;t<idx.length;t+=3){const r=f(idx[t]);if(!tris.has(r))tris.set(r,[]);tris.get(r).push(idx[t],idx[t+1],idx[t+2])}
+  const v=new THREE.Vector3(),out=[];
+  for(const [r,list] of tris){const c=new THREE.Vector3();const used=[...new Set(list)];for(const i of used)c.add(v.fromBufferAttribute(pos,i).applyMatrix4(mesh.matrixWorld));c.divideScalar(used.length);out.push({root:r,list,c})}
+  return {out,f,pos,n};
+}
+function bake(mesh,list,pivot){ // new geometry from triangles, in world space minus pivot
+  const src=mesh.geometry.toNonIndexed?null:null;const g=mesh.geometry;const at=g.attributes;const map=new Map();let k=0;const ids=[];
+  for(const i of list){if(!map.has(i))map.set(i,k++);ids.push(map.get(i))}
+  const ng=new THREE.BufferGeometry();const inv=[...map.keys()];
+  for(const name in at){const a=at[name],arr=new Float32Array(inv.length*a.itemSize);inv.forEach((i,j)=>{for(let q=0;q<a.itemSize;q++)arr[j*a.itemSize+q]=a.array[i*a.itemSize+q]});ng.setAttribute(name,new THREE.BufferAttribute(arr,a.itemSize,a.normalized))}
+  ng.setIndex(ids);const m4=mesh.matrixWorld.clone();if(pivot)m4.premultiply(new THREE.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z));ng.applyMatrix4(m4);return ng;
+}
+const knobs=[];let acrylicU=null;
+function setupInteractive(m){
+  m.updateMatrixWorld(true);
+  const meshes=[];m.traverse(o=>{if(o.isMesh)meshes.push(o)});
+  const byName=n=>meshes.find(o=>o.material&&o.material.name===n);
+  // knob centers = the five black caps (small parts of the black material)
+  const black=byName('Material.020');const bc=comps(black);
+  const caps=bc.out.filter(p=>{const b=new THREE.Box3().setFromBufferAttribute(bake(black,p.list).attributes.position);const s=b.getSize(new THREE.Vector3());return s.x<.3&&s.y>.06&&p.c.y>.28});
+  caps.forEach(p=>knobs.push({c:p.c.clone(),v:0,target:0,grp:new THREE.Group()}));
+  knobs.forEach(k=>{k.grp.position.copy(k.c);S.add(k.grp)});
+  const near=c=>{let best=-1,d=1e9;knobs.forEach((k,i)=>{const dd=Math.hypot(c.x-k.c.x,c.z-k.c.z);if(dd<d){d=dd;best=i}});return d<.16?best:-1};
+  // move the rotating parts (black cap, orange and metal knob parts) into per-knob pivots
+  for(const mesh of [black,byName('Knob1.001'),byName('Knob 2.001')]){if(!mesh)continue;const {out}=comps(mesh);const keep=[];
+    for(const p of out){const i=near(p.c);if(i<0){keep.push(...p.list);continue}const part=new THREE.Mesh(bake(mesh,p.list,knobs[i].c),mesh.material);part.castShadow=true;knobs[i].grp.add(part)}
+    const ng=bake(mesh,keep);const rest=new THREE.Mesh(ng,mesh.material);rest.receiveShadow=true;S.add(rest);mesh.visible=false}
+  // a small white mark on each cap so the turn is visible
+  knobs.forEach(k=>{const b=new THREE.Box3().setFromObject(k.grp);const top=b.max.y-k.c.y,r=(b.max.x-b.min.x)/2;
+    const mk=new THREE.Mesh(new THREE.BoxGeometry(r*.12,r*.04,r*.62),new THREE.MeshBasicMaterial({color:0xf4f0fa}));mk.position.set(0,top+.001,r*.38);k.grp.add(mk)});
+  // per-light level: vertex attribute -> uniform array
+  const lightU={uLv:{value:new Float32Array(64).fill(0)}};
+  function levelize(mesh,assign,base,preset){if(!mesh)return;let id=preset;if(!id){const {out,n}=comps(mesh);id=new Float32Array(n).fill(-1);
+    for(const p of out){const L=assign(p);for(const i of p.list)id[i]=L}}
+    mesh.geometry.setAttribute('aL',new THREE.BufferAttribute(id,1));const mt=mesh.material;
+    mt.onBeforeCompile=sh=>{sh.uniforms.uLv=lightU.uLv;
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aL;varying float vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=aL;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uLv[64];varying float vL;')
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat lv=vL<0.?'+base+':uLv[int(vL+.5)];totalEmissiveRadiance*=lv;diffuseColor.rgb*=mix(.25,1.,lv);')};
+    mt.needsUpdate=true}
+  // 8 LEDs per knob, ranked clockwise on screen starting at 7:30, matching the ring UI
+  const A0=Math.PI*.75,uiAng=(c,k)=>{const a=Math.atan2(-(c.z-k.c.z),-(c.x-k.c.x));return ((a-A0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)};
+  const L1=byName('Light.001');if(L1){const {out,n}=comps(L1);const id=new Float32Array(n).fill(-1);
+    for(const p of out){const i=near(p.c);if(i>=0&&Math.hypot(p.c.x-knobs[i].c.x,p.c.z-knobs[i].c.z)<.15)(knobs[i].leds=knobs[i].leds||[]).push(p)}
+    knobs.forEach((k,i)=>{(k.leds||[]).sort((x,y)=>uiAng(x.c,k)-uiAng(y.c,k)).forEach((p,j)=>{for(const q of p.list)id[q]=i*8+Math.min(j,7)})});
+    levelize(L1,null,'.0',id)}
+  // the green ring under each knob follows its knob too
+  levelize(byName('Light1.001'),p=>{const i=near(p.c);return i<0?-1:40+i},'.35');
+  knobs.forEach((k,i)=>{k.ledBase=i*8;k.ringId=40+i});
+  window.__lightU=lightU;knobLevels=lightU.uLv.value;
+  // acrylic: engravings lit from the edge by a circling gradient LED strip
+  const ac=byName('Acrilyc.001');if(ac){const mt=ac.material;const ctr=new THREE.Box3().setFromObject(ac).getCenter(new THREE.Vector3());
+    mt.emissive=new THREE.Color(1,1,1);mt.emissiveIntensity=1;mt.specularIntensity=0;mt.clearcoat=0;mt.envMapIntensity=0;mt.roughness=1;mt.metalness=0;acrylicU={uT:U.t,uC:{value:ctr}};
+    mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,acrylicU);
+      sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPa;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPa=(modelMatrix*vec4(transformed,1.)).xyz;');
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;uniform vec3 uC;varying vec3 vWPa;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}')
+        .replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\nvec4 et=texture2D(emissiveMap,vEmissiveMapUv);float eg=et.a*dot(et.rgb,vec3(.333));\n#else\nfloat eg=0.;\n#endif\nvec2 dd=vWPa.xz-uC.xz;float ang=atan(dd.y,dd.x)/6.2832;float rr=length(dd);\nvec3 led=hue(fract(ang+uT*.06));\ntotalEmissiveRadiance=led*eg*(5.+1.5*smoothstep(.4,1.5,rr));diffuseColor.a=max(diffuseColor.a,eg*.95);diffuseColor.rgb*=1.-eg*.85;')};
+    mt.needsUpdate=true}
+  setupKnobUI();
+}
+let knobLevels=null;
+function applyLevels(){if(!knobLevels)return;knobs.forEach((k,i)=>{for(let j=0;j<8;j++)knobLevels[i*8+j]=THREE.MathUtils.clamp(k.v*8-j,0,1);knobLevels[40+i]=.25+.75*k.v;k.grp.rotation.y=-k.v*Math.PI*1.5})}
+// ---------- ring UI ----------
+function setupKnobUI(){
+  const ring=document.getElementById('kring'),arc=document.getElementById('karc'),dot=document.getElementById('kdot'),ticks=document.getElementById('kticks');
+  const A0=Math.PI*.75,SPAN=Math.PI*1.5; // from 7:30 clockwise through the top to 4:30
+  let t='';for(let j=0;j<=8;j++){const a=A0+SPAN*j/8;t+=`<line x1="${Math.cos(a)*78}" y1="${Math.sin(a)*78}" x2="${Math.cos(a)*88}" y2="${Math.sin(a)*88}" stroke="rgba(255,255,255,.5)" stroke-width="2"/>`}ticks.innerHTML=t;
+  const scr=new THREE.Vector3();const toScreen=c=>{scr.copy(c).project(C);return [(scr.x+1)/2*innerWidth,(1-scr.y)/2*innerHeight]};
+  const knobPx=()=>{const a=toScreen(knobs[0].c),b=toScreen(knobs[0].c.clone().add(new THREE.Vector3(.1,0,0)));return Math.hypot(a[0]-b[0],a[1]-b[1])};
+  let act=-1,lastA=0,hideT=0;
+  const draw=k=>{const a1=A0+SPAN*k.v;const r=88,x0=Math.cos(A0)*r,y0=Math.sin(A0)*r,x1=Math.cos(a1)*r,y1=Math.sin(a1)*r;
+    arc.setAttribute('d',k.v<.002?'':`M${x0} ${y0}A${r} ${r} 0 ${SPAN*k.v>Math.PI?1:0} 1 ${x1} ${y1}`);dot.setAttribute('cx',x1);dot.setAttribute('cy',y1)};
+  const open=i=>{act=i;const [x,y]=toScreen(knobs[i].c);const d=Math.max(130,knobPx()*3.4);ring.style.setProperty('--d',d+'px');ring.style.left=x+'px';ring.style.top=y+'px';ring.classList.add('on');draw(knobs[i])};
+  const cvs=R.domElement;
+  cvs.addEventListener('pointerdown',e=>{if(!knobs.length)return;let best=-1,bd=1e9;knobs.forEach((k,i)=>{const [x,y]=toScreen(k.c);const d=Math.hypot(e.clientX-x,e.clientY-y);if(d<bd){bd=d;best=i}});
+    const lim=Math.max(55,knobPx()*1.8);if(bd>lim){act=-1;ring.classList.remove('on');return}
+    clearTimeout(hideT);open(best);const [x,y]=toScreen(knobs[best].c);lastA=Math.atan2(e.clientY-y,e.clientX-x);cvs.setPointerCapture(e.pointerId);e.preventDefault()});
+  cvs.addEventListener('pointermove',e=>{if(act<0||!cvs.hasPointerCapture(e.pointerId))return;const k=knobs[act];const [x,y]=toScreen(k.c);const a=Math.atan2(e.clientY-y,e.clientX-x);
+    let d=a-lastA;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;lastA=a;k.v=THREE.MathUtils.clamp(k.v+d/SPAN,0,1);draw(k);applyLevels()});
+  const up=e=>{if(act<0)return;hideT=setTimeout(()=>{ring.classList.remove('on');act=-1},1600)};
+  cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
+  addEventListener('resize',()=>{if(act>=0)open(act)});
+  applyLevels();window.__knobs=knobs;window.__ks=i=>toScreen(knobs[i].c);
+}
+
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.3,.92);comp.addPass(bloom);comp.addPass(new OutputPass());
 
@@ -96,12 +193,12 @@ load().then(g=>{
   let layer=0;
   m.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(!mt)return;
     // acrylic diffuser: plain frosted transparency instead of a transmission pass (that pass caused the doubled, warped center)
-    if(mt.transmission>0){const n=new THREE.MeshPhysicalMaterial({color:0xdfffe0,roughness:.35,clearcoat:mt.clearcoat||.8,clearcoatRoughness:.2,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});o.material=n;o.renderOrder=3;o.castShadow=false}
+    if(mt.transmission>0){const n=new THREE.MeshPhysicalMaterial({color:0xdfffe0,roughness:.35,clearcoat:mt.clearcoat||.8,clearcoatRoughness:.2,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide});o.material=n;o.renderOrder=3;o.castShadow=false}
     else if(mt.transparent){mt.depthWrite=false;o.renderOrder=2+(++layer)*.01;o.castShadow=false}
     // tame the LEDs
-    if(mt.emissiveIntensity>1)mt.emissiveIntensity=Math.min(mt.emissiveIntensity,2.6);
+    if(mt.emissiveIntensity>1)mt.emissiveIntensity=Math.min(mt.emissiveIntensity,mt.name==='Light.001'?5:2.6);
     if(o.material.emissiveMap)o.material.emissiveIntensity=Math.min(o.material.emissiveIntensity,.8);
-    if(/maderite|plywood/i.test(mt.name))woodify(o.material);
+    if(/maderite|plywood/i.test(mt.name))woodify(o.material,/Maderite\.00[35]/.test(mt.name));
     o.material.polygonOffset=true;o.material.polygonOffsetFactor=-layer;o.material.polygonOffsetUnits=-layer});
   // center and scale to ~4 units across
   let box=new THREE.Box3().setFromObject(m);const sz=box.getSize(new THREE.Vector3());const k=4/Math.max(sz.x,sz.y,sz.z);m.scale.multiplyScalar(k);
@@ -119,6 +216,7 @@ load().then(g=>{
   // straight top-down view, hexagon sides parallel to the screen edges, eye at the top
   fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(C.fov/2));const r=Math.max(s2.z*1.55/t,s2.x*1.25/(t*C.aspect))/2+s2.y;
     const dz=s2.z*.05;C.up.set(0,0,1);C.position.set(ctr.x,ctr.y+r,ctr.z+dz);C.lookAt(ctr.x,ctr.y,ctr.z+dz);ctl.target.copy(ctr)};fit();
+  setupInteractive(m);
   status.classList.add('done');
 }).catch(e=>{console.error(e);pct.textContent='The 3D model could not load.'});
 
