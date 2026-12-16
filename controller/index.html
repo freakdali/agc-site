@@ -164,7 +164,7 @@ function setupInteractive(m){
     const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(hp,3));hg.setAttribute('color',new THREE.Float32BufferAttribute(hc,3));hg.setAttribute('aL',new THREE.Float32BufferAttribute(hi,1));
     const hm=new THREE.ShaderMaterial({uniforms:{uLv:lightU.uLv,uS:{value:1}},transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
       vertexShader:'attribute float aL;varying vec3 vC;varying float vA;uniform float uLv[64];uniform float uS;void main(){vC=color;vA=uLv[int(aL+.5)];vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uS/-mv.z;}',
-      fragmentShader:'varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;float g=exp(-d*d*5.)*.9+exp(-d*d*28.)*.8;gl_FragColor=vec4(vC*g*vA*3.4,1.);}',vertexColors:true});
+      fragmentShader:'varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;float g=exp(-d*d*5.)*.9+exp(-d*d*28.)*.8;gl_FragColor=vec4(vC*g*vA*2.4,1.);}',vertexColors:true});
     const halo=new THREE.Points(hg,hm);halo.renderOrder=10;halo.frustumCulled=false;S.add(halo);haloMat=hm}
   // the green ring under each knob follows its knob too
   levelize(byName('Light1.001'),p=>{const i=near(p.c);return i<0?-1:40+i},'.35');
@@ -269,7 +269,7 @@ load().then(g=>{
   // straight top-down view, hexagon sides parallel to the screen edges, eye at the top
   fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(C.fov/2));let r=s2.x/(2*t*C.aspect)+s2.y;let dz=0;
     if(knobs.length){const zs=knobs.map(k=>k.c.z),lo=Math.min(...zs)-.2,hi=Math.max(...zs)+.2;dz=(lo+hi)/2-ctr.z;r=Math.max(r,(hi-lo)/(2*t)+s2.y)}
-    if(haloMat)haloMat.uniforms.uS.value=innerHeight*.26*Math.min(devicePixelRatio,2);C.up.set(0,0,1);C.position.set(ctr.x,ctr.y+r,ctr.z+dz);C.lookAt(ctr.x,ctr.y,ctr.z+dz);ctl.target.copy(ctr)};fit();
+    if(haloMat)haloMat.uniforms.uS.value=innerHeight*.18*Math.min(devicePixelRatio,2);C.up.set(0,0,1);C.position.set(ctr.x,ctr.y+r,ctr.z+dz);C.lookAt(ctr.x,ctr.y,ctr.z+dz);ctl.target.copy(ctr)};fit();
   setupInteractive(m);fit();
   status.classList.add('done');
 }).catch(e=>{console.error(e);pct.textContent='The 3D model could not load.'});
