@@ -32,6 +32,22 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 #dots button.on i{background:#39ff14;border-color:#39ff14;box-shadow:0 0 10px #39ff14}
 .hint{position:fixed;z-index:3;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.5;transition:opacity .6s;pointer-events:none}
 .hint.off{opacity:0}
+#snd{all:unset;position:fixed;z-index:4;right:clamp(14px,3vw,40px);bottom:calc(20px + env(safe-area-inset-bottom));cursor:pointer;font-family:'Space Grotesk';font-size:11px;letter-spacing:.25em;padding:9px 14px;border:1px solid rgba(255,255,255,.35);border-radius:99px;color:rgba(255,255,255,.7)}
+#snd.on{border-color:#39ff14;color:#39ff14}
+#fs{position:fixed;inset:0;z-index:20;background:rgba(3,2,6,.94);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
+#fs.on{opacity:1;pointer-events:auto}
+#fs .fsbox{position:relative;height:min(90vh,calc(90vw*16/9));aspect-ratio:9/16;border:1px solid rgba(57,255,20,.45);box-shadow:0 0 40px rgba(57,255,20,.12),inset 0 0 0 6px rgba(5,3,10,1);padding:6px;box-sizing:border-box;background:#000}
+#fs .fsv{width:100%;height:100%;object-fit:cover;display:block}
+#fs .fsbox::after{content:"";position:absolute;inset:6px;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.12) 2px 3px)}
+#fs .fsbox.anim .fsv{animation:crt .9s cubic-bezier(.2,.7,.2,1) both}
+@keyframes crt{0%{clip-path:inset(49.8% 50% 49.8% 50%);filter:brightness(4)}28%{clip-path:inset(49.8% 0 49.8% 0);filter:brightness(4)}100%{clip-path:inset(0 0 0 0);filter:brightness(1)}}
+#fs .c{position:absolute;width:34px;height:34px;border:3px solid #39ff14}
+#fs .tl{left:-14px;top:-14px;border-right:0;border-bottom:0}#fs .tr{right:-14px;top:-14px;border-left:0;border-bottom:0}
+#fs .bl{left:-14px;bottom:-14px;border-right:0;border-top:0}#fs .br{right:-14px;bottom:-14px;border-left:0;border-top:0}
+#fs .lab,#fs .rec{position:absolute;top:-34px;font-size:12px;letter-spacing:.25em;color:#39ff14;font-family:'Space Grotesk'}
+#fs .lab{left:0}#fs .rec{right:0}
+#fs .x{all:unset;cursor:pointer;position:absolute;right:-56px;top:0;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(57,255,20,.6);color:#39ff14;font-size:16px}
+@media (max-width:760px){#fs .fsbox{height:min(80vh,calc(86vw*16/9))}#fs .x{right:0;top:auto;bottom:-56px}}
 #load{position:fixed;inset:0;z-index:9;background:#05030a;display:grid;place-items:center;font-family:Unbounded;letter-spacing:.3em;font-size:12px;transition:opacity .8s}
 @media (max-width:760px){
  body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,rgba(5,3,10,.92) 45%);z-index:2;pointer-events:none}
@@ -49,7 +65,9 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 <header class="top"><h1>Augmented reality</h1><p>Freak Dali, selected projects</p></header>
 <div id="card"></div>
 <nav id="dots" aria-label="Projects"></nav>
-<div class="hint">Scroll to descend</div>
+<div class="hint">Scroll to descend · click a video to expand</div>
+<button id="snd" type="button">SOUND OFF</button>
+<div id="fs"><div class="fsbox"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="lab"></div><div class="rec">REC ●</div><button class="x" type="button" aria-label="Close">✕</button></div></div>
 <script type="module">
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -205,10 +223,20 @@ P.forEach((p,i)=>{
   const edgeMat=new THREE.LineBasicMaterial({color:0x39ff14,transparent:true,opacity:.4});
   const edge=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1,1,1)),edgeMat);g.add(edge);
   plane.position.z=.065;
+  // old-TV switch-on: a thin bright line opens vertically; off screens show a faint still
+  const uOpen={value:0};
+  mat.onBeforeCompile=sh=>{sh.uniforms.uOpen=uOpen;
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uOpen;').replace('#include <map_fragment>',`#include <map_fragment>
+#ifdef USE_MAP
+  float lx_=smoothstep(0.,.28,uOpen),ly_=smoothstep(.22,1.,uOpen);vec2 c_=abs(vMapUv-.5);
+  float in_=step(c_.x,lx_*.5)*step(c_.y,mix(.003,.5,ly_));
+  vec3 on_=diffuseColor.rgb*(.94+.06*sin(vMapUv.y*1100.))+vec3(.85,1.,.85)*pow(1.-ly_,2.)*1.6;
+  diffuseColor.rgb=mix(diffuseColor.rgb*.13,on_,in_);
+#endif`)};
   TL.load(p.img,tx=>{tx.colorSpace=THREE.SRGBColorSpace;if(!panels[i].ready){mat.map=tx;mat.color.set(0xffffff);mat.needsUpdate=true}
     const asp=tx.image.width/tx.image.height, h=5.4, w=h*asp;plane.scale.set(w,h,1);frame.scale.set(w+.16,h+.16,.12);edge.scale.set(w+.16,h+.16,.12);
-    if(++loaded===N)document.getElementById('load').style.opacity=0,setTimeout(()=>document.getElementById('load').remove(),900)});
-  S.add(g);panels.push({g,mat,frame,edge,edgeMat,plane,video:null,ready:false,started:false});
+    if(++loaded===N)openT=clock.elapsedTime+.7,document.getElementById('load').style.opacity=0,setTimeout(()=>document.getElementById('load').remove(),900)});
+  S.add(g);panels.push({g,mat,frame,edge,edgeMat,plane,uOpen,video:null,ready:false,started:false});
 });
 
 // sequential video loading: only the current project and the next one, one download at a time
@@ -216,13 +244,34 @@ let loadingIdx=-1;
 function startLoad(i){const pn=panels[i];pn.started=true;loadingIdx=i;
   const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.crossOrigin='anonymous';
   const done=()=>{if(pn.ready)return;pn.ready=true;const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
-    pn.mat.map=vt;pn.mat.color.set(0xffffff);pn.mat.needsUpdate=true;loadingIdx=-1;if(i===cur)v.play().catch(()=>{});pump()};
+    pn.mat.map=vt;pn.mat.color.set(0xffffff);pn.mat.needsUpdate=true;loadingIdx=-1;if(i===cur){v.muted=!soundOn;v.play().catch(()=>{})}pump()};
   v.addEventListener('canplaythrough',done,{once:true});
   v.addEventListener('error',()=>{loadingIdx=-1;pump()},{once:true});
   setTimeout(()=>{if(!pn.ready&&v.readyState>=3)done()},15000);
   v.src=P[i].vid;v.load();pn.video=v}
 function pump(){if(loadingIdx>=0)return;for(const i of [cur,cur+1]){if(i<0||i>=N)continue;if(!panels[i].started){startLoad(i);return}}}
-function onCurChange(){panels.forEach((pn,i)=>{if(!pn.video)return;if(i===cur&&pn.ready)pn.video.play().catch(()=>{});else pn.video.pause()});pump()}
+let openT=0,soundOn=false;
+function onCurChange(){openT=clock.elapsedTime+.35;panels.forEach((pn,i)=>{if(!pn.video)return;
+  if(i===cur){if(pn.ready){pn.video.currentTime=0;pn.video.muted=!soundOn;pn.video.play().catch(()=>{})}}else{pn.video.pause();pn.video.muted=true}});pump()}
+function setSound(on){soundOn=on;sndBtn.textContent=on?'SOUND ON':'SOUND OFF';sndBtn.classList.toggle('on',on);
+  const pn=panels[cur];if(pn&&pn.video){pn.video.muted=!on;if(on)pn.video.play().catch(()=>{})}}
+const sndBtn=document.getElementById('snd');sndBtn.onclick=e=>{e.stopPropagation();setSound(!soundOn)};
+// fullscreen viewer: the same video element moves into an overlay with a tech frame
+const fs=document.getElementById('fs'),fsBox=fs.querySelector('.fsbox'),fsLab=fs.querySelector('.lab');
+let fsOpen=false;
+function openFS(i){const pn=panels[i];if(!pn.video)return;fsOpen=true;fsLab.textContent='AR//'+String(i+1).padStart(2,'0')+'  ·  '+P[i].t.toUpperCase();
+  const v=pn.video;v.className='fsv';fsBox.prepend(v);fs.classList.add('on');fsBox.classList.remove('anim');void fsBox.offsetWidth;fsBox.classList.add('anim');
+  v.currentTime=0;setSound(true);v.play().catch(()=>{})}
+function closeFS(){if(!fsOpen)return;fsOpen=false;fs.classList.remove('on');const v=fsBox.querySelector('video');if(v)setTimeout(()=>{if(!fsOpen)v.remove()},400)}
+fs.addEventListener('click',e=>{if(e.target===fs||e.target.classList.contains('x'))closeFS()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeFS()});
+const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let downXY=null;
+R.domElement.addEventListener('pointerdown',e=>{downXY=[e.clientX,e.clientY]});
+R.domElement.addEventListener('pointerup',e=>{if(!downXY||Math.hypot(e.clientX-downXY[0],e.clientY-downXY[1])>8)return;
+  ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,C);
+  const hit=ray.intersectObjects(panels.map(p=>p.plane));if(hit.length){const i=panels.findIndex(p=>p.plane===hit[0].object);if(i===cur)openFS(i);else target=i}});
+R.domElement.addEventListener('pointermove',e=>{ndc.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(ndc,C);
+  R.domElement.style.cursor=ray.intersectObjects(panels.map(p=>p.plane)).length?'pointer':''});
 
 // floating dust
 {const n=900,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const r=1+Math.random()*9,a=Math.random()*6.28;pos.set([Math.cos(a)*r,yBot+Math.random()*(axisH+4),Math.sin(a)*r],i*3)}
@@ -230,7 +279,7 @@ function onCurChange(){panels.forEach((pn,i)=>{if(!pn.video)return;if(i===cur&&p
  var dust=new THREE.Points(g,new THREE.PointsMaterial({color:0x9fffb0,size:.03,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(dust)}
 
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
-const bokeh=new BokehPass(S,C,{focus:9,aperture:.007,maxblur:.009});comp.addPass(bokeh);
+const bokeh=new BokehPass(S,C,{focus:9,aperture:.0045,maxblur:.0055});comp.addPass(bokeh);
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.4,.45,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
 
 // UI
@@ -271,6 +320,7 @@ function frame(){
   const k=Math.round(pos);
   if(k!==cur){cur=k;onCurChange();items.forEach((el,i)=>el.classList.toggle('on',i===k));btns.forEach((b,i)=>b.classList.toggle('on',i===k))}
   panels.forEach((p,i)=>{const f=Math.max(0,1-Math.abs(pos-i)*1.4);
+    if(i===cur)p.uOpen.value=Math.min(1,Math.max(0,(t-openT)/.85));else p.uOpen.value=Math.max(0,p.uOpen.value-dt*3);
     p.edgeMat.opacity=.25+f*.75;const lv=.3+.7*f;if(p.ready||p.mat.map)p.mat.color.setScalar(lv);
     p.g.position.y=hy(i)+1.7+Math.sin(t*.8+i)*.06});
   rungs.parent&&(rungs.material.opacity=1);
