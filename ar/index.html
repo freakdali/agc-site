@@ -34,7 +34,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 .hint.off{opacity:0}
 .hint .mb{display:none}
 @media (max-width:760px){.hint .dk{display:none}.hint .mb{display:inline}.hint{text-align:left;padding-left:20px}}
-#hire{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%) scale(.97);height:62vh;aspect-ratio:9/16;box-sizing:border-box;padding:22px 20px;display:flex;flex-direction:column;background:#0b0a10;border:1px solid rgba(57,255,20,.75);box-shadow:0 0 0 7px #0b0a10,0 0 0 8px rgba(57,255,20,.75);opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}
+#hire{position:fixed;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%) scale(.97);box-sizing:border-box;padding:22px 20px;display:flex;flex-direction:column;background:#0b0a10;border:1px solid rgba(57,255,20,.75);box-shadow:0 0 0 7px #0b0a10,0 0 0 8px rgba(57,255,20,.75);opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}
 #hire.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 #hire .hk{font-size:11px;letter-spacing:.3em;color:#39ff14;margin-bottom:16px}
 #hire label{display:flex;flex-direction:column;font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.85;margin-bottom:12px}
@@ -44,7 +44,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 #hire input:focus,#hire textarea:focus{outline:none;border-color:#39ff14}
 #hire button{all:unset;cursor:pointer;text-align:center;padding:13px 10px;background:#39ff14;color:#05030a;font-family:Unbounded;font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
 #hire .st{min-height:16px;margin-top:8px;font-size:12px;color:#39ff14;text-align:center}
-@media (max-width:760px){#hire{height:50vh;top:41.5%;padding:16px 14px}#hire .hk{margin-bottom:10px}#hire label{margin-bottom:8px}}
+@media (max-width:760px){#hire{padding:16px 14px}#hire .hk{margin-bottom:10px}#hire label{margin-bottom:8px}}
 #snd{all:unset;position:fixed;z-index:4;right:clamp(14px,3vw,40px);bottom:calc(20px + env(safe-area-inset-bottom));cursor:pointer;font-family:'Space Grotesk';font-size:11px;letter-spacing:.25em;padding:9px 14px;border:1px solid rgba(255,255,255,.35);border-radius:99px;color:rgba(255,255,255,.7)}
 #snd.on{border-color:#39ff14;color:#39ff14}
 #fs{position:fixed;inset:0;z-index:20;background:rgba(3,2,6,.94);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
@@ -334,6 +334,10 @@ hire.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   const body=['Name: '+f.n.value,'Email: '+f.e.value,'','Message:',f.m.value].join('\n');
   if(CONTACT_EMAIL){location.href='mailto:'+CONTACT_EMAIL+'?subject='+encodeURIComponent('AR commission request')+'&body='+encodeURIComponent(body);f.querySelector('.st').textContent='Opening your email app…'}
   else f.querySelector('.st').textContent='Contact email not set yet.'});
+// size the contact panel exactly like a video panel seen from its stop
+function sizeHire(){const mob=innerWidth<760,d=mob?Math.max(11.5,6.6/C.aspect):11.6,u=innerHeight/(2*d*Math.tan(THREE.MathUtils.degToRad(C.fov/2)));
+  const h=5.4*u,top=innerHeight/2-(mob?-.95:0)*u*-1;hire.style.height=h+'px';hire.style.width=(h*9/16)+'px';hire.style.top=(innerHeight/2-(mob?.95:0)*u)+'px'}
+sizeHire();addEventListener('resize',sizeHire);
 const inHire=e=>hire.contains(e.target),scrollable=()=>hire.scrollHeight>hire.clientHeight+4;
 
 // scroll / swipe control
