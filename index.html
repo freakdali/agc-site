@@ -126,17 +126,17 @@ html,body{touch-action:none;overscroll-behavior:none}
 .panel{touch-action:pan-y}
 @media(max-width:900px),(pointer:coarse){
 #story{width:calc(100vw - 20px)!important;bottom:calc(14px + env(safe-area-inset-bottom))!important}
-#story .page{font-size:21px!important;line-height:1.45!important;padding:14px 14px!important;inset:auto 0 0 0!important}
+#story .page{font-size:clamp(21px,4.4vw,38px)!important;line-height:1.45!important;padding:14px 14px!important;inset:auto 0 0 0!important}
 #story .stage{min-height:14em!important}
-#story .arr{width:52px!important;height:52px!important;font-size:24px!important}
+#story .arr{width:clamp(52px,9vw,84px)!important;height:clamp(52px,9vw,84px)!important;font-size:clamp(24px,4vw,36px)!important}
 #story .nav{gap:18px!important;margin-top:14px!important}
 #story .dots{gap:12px!important}
-#story .dots button{width:11px!important;height:11px!important}
-#storyHead .emb{width:38px!important}
-#storyHead h2.tl{width:calc(100vw - 96px)!important;max-width:440px}
+#story .dots button{width:clamp(11px,1.8vw,16px)!important;height:clamp(11px,1.8vw,16px)!important}
+#storyHead .emb{width:clamp(38px,7vw,64px)!important}
+#storyHead h2.tl{width:calc(100vw - 14px - clamp(38px,7vw,64px) - 40px)!important}
 #storyHead{left:14px!important;gap:12px!important}
 .toplinks{top:auto!important;bottom:auto!important;top:calc(104px + env(safe-area-inset-top))!important;right:12px!important}
-.toplinks .side{font-size:11px!important;padding:7px 12px!important}
+.toplinks .side{font-size:clamp(11px,2vw,16px)!important;padding:.6em 1.1em!important}
 }
 body.reading #storyHead{pointer-events:auto;cursor:pointer}
 </style>
