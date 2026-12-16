@@ -29,7 +29,6 @@ html,body{margin:0;height:100%;background:#05030a;color:#f4f0fa;font:16px/1.5 'S
 <body>
 <canvas id="gl" aria-label="3D view of the Platonic Dreams controller"></canvas>
 <header class="head"><h1>Platonic Dreams</h1><p>Controller</p></header>
-<div class="hint" id="hint">Drag to rotate · Scroll to zoom</div>
 <div id="status"><span id="pct">Loading 0%</span></div>
 <script type="importmap">
 {"imports":{
@@ -47,25 +46,39 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
-const pct=document.getElementById('pct'),status=document.getElementById('status'),hint=document.getElementById('hint');
+const pct=document.getElementById('pct'),status=document.getElementById('status');
 const mobile=matchMedia('(max-width:900px),(pointer:coarse)').matches;
-if(mobile)hint.textContent='Drag to rotate · Pinch to zoom';
 
 const R=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,logarithmicDepthBuffer:true});
 R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));R.setSize(innerWidth,innerHeight);
-R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.9;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const S=new THREE.Scene();S.background=new THREE.Color(0x05030a);
-const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
+const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.7;
 const C=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);
 const ctl=new OrbitControls(C,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.06;ctl.enablePan=false;ctl.autoRotate=false;
-ctl.addEventListener('start',()=>hint.classList.add('gone'));
+ctl.enabled=false; // view is fixed for now
 
 // lights: soft key + cool rim, the controller's own LEDs do the rest through bloom
-const key=new THREE.DirectionalLight(0xfff1e0,1.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;S.add(key);
-const rim=new THREE.DirectionalLight(0x8a7bff,.5);S.add(rim);
+const key=new THREE.DirectionalLight(0xfff1e0,.85);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=12;key.shadow.blurSamples=20;S.add(key);
+const rim=new THREE.DirectionalLight(0xe8e4f0,.35);S.add(rim);
 S.add(new THREE.HemisphereLight(0x6a6080,0x0a0710,.35));
 
+let fit=()=>{};
+// procedural wood grain for the madeirite panels, multiplied over the engraved textures
+const U={t:{value:0}};
+const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=1024;const x=c.getContext('2d');
+  x.fillStyle='#9a7a5a';x.fillRect(0,0,1024,1024);
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  for(let i=0;i<900;i++){const y=rnd()*1024,a=.03+rnd()*.09,w=1+rnd()*3.5,dark=rnd()<.55;x.strokeStyle=dark?`rgba(70,42,20,${a})`:`rgba(205,165,115,${a})`;x.lineWidth=w;x.beginPath();
+    for(let px=0;px<=1024;px+=16){const yy=y+Math.sin(px*.004+y*.02)*14+Math.sin(px*.017+i)*3;px?x.lineTo(px,yy):x.moveTo(px,yy)}x.stroke()}
+  for(let i=0;i<14;i++){const cx=rnd()*1024,cy=rnd()*1024;for(let k=12;k>0;k--){x.strokeStyle=`rgba(80,50,25,${.05})`;x.lineWidth=1.5;x.beginPath();x.ellipse(cx,cy,k*9,k*3,0,0,7);x.stroke()}}
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t})();
+function woodify(mt){mt.onBeforeCompile=sh=>{sh.uniforms.uGrain={value:grain};
+  sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPg;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPg=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uGrain;varying vec3 vWPg;')
+   .replace('#include <map_fragment>','#include <map_fragment>\nvec3 gw=texture2D(uGrain,vWPg.xz*.18+vec2(0.,vWPg.y*.18)).rgb;float lum=dot(diffuseColor.rgb,vec3(.333));diffuseColor.rgb=mix(gw*1.12,diffuseColor.rgb,smoothstep(.62,.9,lum)*.0+.0)*mix(.55,1.,smoothstep(.15,.6,lum));')};
+  mt.needsUpdate=true}
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.3,.92);comp.addPass(bloom);comp.addPass(new OutputPass());
 
@@ -88,6 +101,7 @@ load().then(g=>{
     // tame the LEDs
     if(mt.emissiveIntensity>1)mt.emissiveIntensity=Math.min(mt.emissiveIntensity,2.6);
     if(o.material.emissiveMap)o.material.emissiveIntensity=Math.min(o.material.emissiveIntensity,.8);
+    if(/maderite|plywood/i.test(mt.name))woodify(o.material);
     o.material.polygonOffset=true;o.material.polygonOffsetFactor=-layer;o.material.polygonOffsetUnits=-layer});
   // center and scale to ~4 units across
   let box=new THREE.Box3().setFromObject(m);const sz=box.getSize(new THREE.Vector3());const k=4/Math.max(sz.x,sz.y,sz.z);m.scale.multiplyScalar(k);
@@ -102,17 +116,15 @@ load().then(g=>{
   const sc=key.shadow.camera;sc.left=-4;sc.right=4;sc.top=4;sc.bottom=-4;sc.near=1;sc.far=20;sc.updateProjectionMatrix();
   rim.position.set(ctr.x-5,3,ctr.z-4);
   ctl.target.copy(ctr);
-  const r=Math.max(s2.x,s2.z)*1.05/Math.tan(THREE.MathUtils.degToRad(C.fov/2))/Math.min(1.6,Math.max(.75,C.aspect));
-  const AZ=+(new URLSearchParams(location.search).get('az')||0)*Math.PI/180,EL=52*Math.PI/180;
-  C.position.set(ctr.x+Math.sin(AZ)*Math.cos(EL)*r,ctr.y+Math.sin(EL)*r,ctr.z+Math.cos(AZ)*Math.cos(EL)*r);
-  ctl.minDistance=r*.25;ctl.maxDistance=r*2;ctl.maxPolarAngle=Math.PI*.49;
-  ctl.update();
+  // straight top-down view, hexagon sides parallel to the screen edges, eye at the top
+  fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(C.fov/2));const r=Math.max(s2.z*1.55/t,s2.x*1.25/(t*C.aspect))/2+s2.y;
+    const dz=s2.z*.05;C.up.set(0,0,1);C.position.set(ctr.x,ctr.y+r,ctr.z+dz);C.lookAt(ctr.x,ctr.y,ctr.z+dz);ctl.target.copy(ctr)};fit();
   status.classList.add('done');
 }).catch(e=>{console.error(e);pct.textContent='The 3D model could not load.'});
 
-addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();fit();R.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
 R.domElement.addEventListener('webglcontextlost',()=>location.reload());
-R.setAnimationLoop(()=>{ctl.update();comp.render()});
+R.setAnimationLoop(()=>{U.t.value=performance.now()/1000;comp.render()});
 </script>
 </body>
 </html>
