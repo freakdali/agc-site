@@ -47,7 +47,7 @@ body.reading .ui a{pointer-events:none}
 .sig{-webkit-mask:url(mark.png) center/contain no-repeat;mask:url(mark.png) center/contain no-repeat;background:#fff;aspect-ratio:669/749}
 .ld{display:grid;justify-items:center;gap:18px}
 .ld .sig{width:120px;background:#fff;opacity:.9}
-.spin{animation:sp 8s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.spin{animation:sp 2.4s ease-in-out infinite}@keyframes sp{0%,100%{transform:scale(.9);opacity:.55}50%{transform:scale(1.06);opacity:1}}
 #storyHead .emb{width:54px;margin-bottom:14px;filter:drop-shadow(0 0 6px rgba(255,255,255,.5))}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 #storyHead{position:fixed;z-index:3;top:clamp(18px,5vh,44px);left:clamp(14px,5vw,80px);display:flex;align-items:center;gap:16px;pointer-events:none;opacity:0;transition:opacity 1s}
@@ -315,8 +315,8 @@ function texReader(tex){
 // load the model JSON, rebuild a GLB in memory (no data: URL fetches, which the viewer blocks)
 async function loadModel(){
   const res=await fetch('agc.gltf.json');
-  const total=+res.headers.get('content-length')||0;let got=0;const parts=[];const rd=res.body.getReader();
-  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(total)pct.textContent='Loading '+Math.round(got/total*100)+'%'}
+  const enc=res.headers.get('content-encoding');const total=(!enc||enc==='identity')&&+res.headers.get('content-length')||2643202;let got=0;const parts=[];const rd=res.body.getReader();
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(total)pct.textContent='Loading '+Math.min(100,Math.round(got/total*100))+'%'}
   const j=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
   const b64=j.buffers[0].uri.split(',')[1],bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
   delete j.buffers[0].uri;
