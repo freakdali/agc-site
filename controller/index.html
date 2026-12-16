@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Platonic Dreams, controller</title>
+<meta name="claude:search" content="A 3D render of the Platonic Dreams controller, a wooden and acrylic console with knobs and green lights, shown on a dark stage. Drag to orbit and scroll or pinch to zoom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#05030a;color:#f4f0fa;font:16px/1.5 'Space Grotesk',system-ui,sans-serif;overflow:hidden;touch-action:none;overscroll-behavior:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+.head{position:fixed;z-index:2;top:clamp(18px,5vh,48px);left:0;right:0;text-align:center;pointer-events:none}
+.head h1{margin:0;font:700 clamp(26px,4.4vw,54px)/1.05 Unbounded,sans-serif;letter-spacing:.02em;text-shadow:0 0 22px rgba(57,255,20,.45)}
+.head p{margin:8px 0 0;font:500 clamp(11px,1.1vw,14px) 'Space Grotesk',sans-serif;letter-spacing:.32em;text-transform:uppercase;opacity:.7}
+.hint{position:fixed;z-index:2;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font:500 12px Unbounded,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.55;pointer-events:none;transition:opacity 1.2s}
+.hint.gone{opacity:0}
+#status{position:fixed;inset:0;z-index:5;display:grid;place-items:center;background:#05030a;transition:opacity .8s}
+#status.done{opacity:0;pointer-events:none}
+#status span{font:500 13px Unbounded,sans-serif;letter-spacing:.2em;animation:pl 2.4s ease-in-out infinite}
+@keyframes pl{0%,100%{opacity:.45}50%{opacity:1}}
+@media(max-width:900px),(pointer:coarse){.head p{font-size:clamp(12px,3.3vw,18px);letter-spacing:.22em}.hint{font-size:clamp(12px,3.2vw,16px)}}
+@media(prefers-reduced-motion:reduce){#status span{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="3D view of the Platonic Dreams controller"></canvas>
+<header class="head"><h1>Platonic Dreams</h1><p>Controller</p></header>
+<div class="hint" id="hint">Drag to rotate · Scroll to zoom</div>
+<div id="status"><span id="pct">Loading 0%</span></div>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+const pct=document.getElementById('pct'),status=document.getElementById('status'),hint=document.getElementById('hint');
+const mobile=matchMedia('(max-width:900px),(pointer:coarse)').matches;
+if(mobile)hint.textContent='Drag to rotate · Pinch to zoom';
+
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));R.setSize(innerWidth,innerHeight);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene();S.background=new THREE.Color(0x05030a);S.fog=new THREE.Fog(0x05030a,9,20);
+const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
+const C=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.01,200);
+const ctl=new OrbitControls(C,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.06;ctl.enablePan=false;ctl.autoRotate=true;ctl.autoRotateSpeed=.6;
+ctl.addEventListener('start',()=>{hint.classList.add('gone');ctl.autoRotate=false;clearTimeout(ctl._t)});
+ctl.addEventListener('end',()=>{ctl._t=setTimeout(()=>ctl.autoRotate=true,6000)});
+
+// lights: soft key + cool rim, the controller's own LEDs do the rest through bloom
+const key=new THREE.DirectionalLight(0xfff1e0,1.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;S.add(key);
+const rim=new THREE.DirectionalLight(0x8a7bff,.5);S.add(rim);
+S.add(new THREE.HemisphereLight(0x6a6080,0x0a0710,.35));
+
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,.85);comp.addPass(bloom);comp.addPass(new OutputPass());
+
+async function load(){
+  const res=await fetch('model.json');
+  const enc=res.headers.get('content-encoding');const total=(!enc||enc==='identity')&&+res.headers.get('content-length')||3669563;let got=0;const parts=[];const rd=res.body.getReader();
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;pct.textContent='Loading '+Math.min(100,Math.round(got/total*100))+'%'}
+  const j=JSON.parse(new TextDecoder().decode(await new Blob(parts).arrayBuffer()));
+  const bin=Uint8Array.from(atob(j.glb),c=>c.charCodeAt(0));
+  return new Promise((ok,no)=>new GLTFLoader().parse(bin.buffer,'',ok,no));
+}
+
+load().then(g=>{
+  const m=g.scene;
+  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(mt&&mt.transmission>0){mt.thickness=mt.thickness||.02}}});
+  // center and scale to ~4 units across
+  let box=new THREE.Box3().setFromObject(m);const sz=box.getSize(new THREE.Vector3());const k=4/Math.max(sz.x,sz.y,sz.z);m.scale.multiplyScalar(k);
+  box=new THREE.Box3().setFromObject(m);const c=box.getCenter(new THREE.Vector3());m.position.sub(c);m.position.y+=box.getSize(new THREE.Vector3()).y/2;
+  S.add(m);
+  box=new THREE.Box3().setFromObject(m);const s2=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
+  // floor that catches shadows and the green glow
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(60,96),new THREE.MeshStandardMaterial({color:0x0a0810,roughness:.7,metalness:.1}));
+  fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;S.add(fl);
+  const glow=new THREE.PointLight(0x39ff14,6,6,2);glow.position.set(ctr.x,s2.y+.3,ctr.z);S.add(glow);
+  key.position.set(ctr.x+4,7,ctr.z+5);key.target.position.copy(ctr);S.add(key.target);
+  const sc=key.shadow.camera;sc.left=-4;sc.right=4;sc.top=4;sc.bottom=-4;sc.near=1;sc.far=20;sc.updateProjectionMatrix();
+  rim.position.set(ctr.x-5,3,ctr.z-4);
+  ctl.target.copy(ctr);
+  const r=Math.max(s2.x,s2.z)*1.05/Math.tan(THREE.MathUtils.degToRad(C.fov/2))/Math.min(1.6,Math.max(.75,C.aspect));
+  C.position.set(ctr.x+r*.55,ctr.y+r*.5,ctr.z+r*.7);
+  ctl.minDistance=r*.25;ctl.maxDistance=r*2;ctl.maxPolarAngle=Math.PI*.49;
+  ctl.update();
+  status.classList.add('done');
+}).catch(e=>{console.error(e);pct.textContent='The 3D model could not load.'});
+
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
+R.domElement.addEventListener('webglcontextlost',()=>location.reload());
+R.setAnimationLoop(()=>{ctl.update();comp.render()});
+</script>
+</body>
+</html>
