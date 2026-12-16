@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Freak Dali, augmented reality</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#05030a;color:#f2f2f2;overflow:hidden;font-family:'Space Grotesk',system-ui,sans-serif;touch-action:none}
+canvas{display:block;position:fixed;inset:0}
+.top{position:fixed;top:clamp(14px,3vh,28px);left:0;right:0;text-align:center;z-index:3;pointer-events:none}
+.top h1{margin:0;font-family:Unbounded,sans-serif;font-weight:700;font-size:clamp(15px,2vw,22px);letter-spacing:.18em;text-transform:uppercase}
+.top p{margin:6px 0 0;font-size:clamp(11px,1.1vw,13px);letter-spacing:.3em;text-transform:uppercase;opacity:.55}
+#card{position:fixed;z-index:3;left:clamp(18px,6vw,90px);top:50%;transform:translateY(-50%);width:min(380px,40vw);pointer-events:none}
+#card .it{position:absolute;left:0;top:0;width:100%;opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
+#card .it.on{opacity:1;transform:none;pointer-events:auto}
+.it .n{font-family:Unbounded;font-size:13px;letter-spacing:.3em;color:#39ff14}
+.it h2{font-family:Unbounded;font-weight:700;font-size:clamp(24px,3.2vw,42px);line-height:1.05;margin:10px 0 12px;text-transform:uppercase}
+.it .meta{font-size:12px;letter-spacing:.22em;text-transform:uppercase;opacity:.6;margin-bottom:14px}
+.it p{font-size:clamp(15px,1.25vw,17px);line-height:1.5;margin:0 0 20px;opacity:.88}
+.it a{display:inline-block;padding:11px 20px;border:1px solid rgba(255,255,255,.5);border-radius:99px;color:#fff;text-decoration:none;font-size:12px;letter-spacing:.22em;text-transform:uppercase;transition:.3s}
+.it a:hover{border-color:#39ff14;color:#39ff14}
+#dots{position:fixed;z-index:3;right:clamp(14px,3vw,40px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:18px;align-items:flex-end}
+#dots::before{content:"";position:absolute;right:4px;top:4px;bottom:4px;width:1px;background:rgba(255,255,255,.18)}
+#dots button{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.45);position:relative}
+#dots button i{width:9px;height:9px;border-radius:50%;background:#05030a;border:1px solid rgba(255,255,255,.5);transition:.3s}
+#dots button span{opacity:0;transition:.3s}
+#dots button:hover span,#dots button.on span{opacity:1}
+#dots button.on{color:#fff}
+#dots button.on i{background:#39ff14;border-color:#39ff14;box-shadow:0 0 10px #39ff14}
+.hint{position:fixed;z-index:3;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.5;transition:opacity .6s;pointer-events:none}
+.hint.off{opacity:0}
+#load{position:fixed;inset:0;z-index:9;background:#05030a;display:grid;place-items:center;font-family:Unbounded;letter-spacing:.3em;font-size:12px;transition:opacity .8s}
+@media (max-width:760px){
+ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,rgba(5,3,10,.92) 45%);z-index:2;pointer-events:none}
+ #card{left:20px;right:20px;width:auto;top:auto;bottom:calc(58px + env(safe-area-inset-bottom));transform:none;height:auto}
+ #card .it{top:auto;bottom:0}
+ .it p{font-size:15px;margin-bottom:14px}
+ #dots{right:12px}
+ #dots button span{display:none}
+}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="load">LOADING</div>
+<header class="top"><h1>Augmented reality</h1><p>Freak Dali, selected projects</p></header>
+<div id="card"></div>
+<nav id="dots" aria-label="Projects"></nav>
+<div class="hint">Scroll to descend</div>
+<script type="module">
+import * as THREE from 'three';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+
+// Example content: replace with the real AR projects
+const P=[
+ {t:'Spray Pick',y:'2024',where:'Example project',d:'Graffiti that comes alive through the phone camera. Placeholder text for the real project description.',img:'img/ar-mural.jpg',link:'#'},
+ {t:'Living Murals',y:'2023',where:'Example project',d:'Large scale murals with a hidden animated layer revealed in augmented reality.',img:'img/g-mural1.jpg',link:'#'},
+ {t:'Face Filters',y:'2023',where:'Example project',d:'Instagram and TikTok face effects for artists, brands and events.',img:'img/ar-face.jpg',link:'#'},
+ {t:'Hologram Stage',y:'2022',where:'Example project',d:'Holographic interfaces placed in the room around the audience.',img:'img/ar-hologram.jpg',link:'#'},
+ {t:'AR for Print',y:'2022',where:'Example project',d:'Posters, books and packaging that open into animation when scanned.',img:'img/ar-tablet.jpg',link:'#'},
+];
+const N=P.length, DA=Math.PI*0.95, DY=3.4, R_STAIR=2.3, R_PANEL=4.3, R_CAM=9.2;
+const ang=i=>i*DA, hy=i=>-i*DY;
+
+const R=new THREE.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;
+document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x05030a);S.fog=new THREE.FogExp2(0x05030a,.045);
+const C=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,200);
+
+S.add(new THREE.HemisphereLight(0x8899ff,0x110818,.5));
+const key=new THREE.DirectionalLight(0xffffff,.9);key.position.set(5,10,6);S.add(key);
+
+// central axis of light
+const total=(N-1)*DA+1.6, yTop=1.2, yBot=hy(N-1)-2.2;
+const axisH=yTop-yBot;
+const axis=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,axisH,12),new THREE.MeshBasicMaterial({color:0x7dff66}));
+axis.position.y=(yTop+yBot)/2;S.add(axis);
+const axisGlow=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,axisH,16,1,true),new THREE.MeshBasicMaterial({color:0x39ff14,transparent:true,opacity:.035,depthWrite:false,blending:THREE.AdditiveBlending}));
+axisGlow.position.copy(axis.position);S.add(axisGlow);
+
+// spiral steps
+const STEP=.13, a0=-.9, a1=(N-1)*DA+.9, nSteps=Math.ceil((a1-a0)/STEP);
+const stepGeo=new THREE.BoxGeometry(1.7,.07,.42);
+const stepMat=new THREE.MeshStandardMaterial({color:0x1a1622,roughness:.55,metalness:.6,emissive:0x000000});
+const steps=new THREE.InstancedMesh(stepGeo,stepMat,nSteps);
+const edgeGeo=new THREE.BoxGeometry(1.7,.012,.012);
+const edges=new THREE.InstancedMesh(edgeGeo,new THREE.MeshBasicMaterial({color:0xffffff}),nSteps);
+const m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),col=new THREE.Color();
+for(let k=0;k<nSteps;k++){
+  const a=a0+k*STEP, y=-a/DA*DY;
+  q.setFromAxisAngle(new THREE.Vector3(0,1,0),-a);
+  v.set(Math.cos(a)*R_STAIR,y,Math.sin(a)*R_STAIR);
+  m.compose(v,q,one);steps.setMatrixAt(k,m);
+  const e=new THREE.Vector3(0,.04,.21).applyQuaternion(q).add(v);
+  m.compose(e,q,one);edges.setMatrixAt(k,m);
+  col.setHSL((k/nSteps*.8+.33)%1,.9,.55);edges.setColorAt(k,col);
+}
+S.add(steps,edges);
+
+// rails (helix lines)
+const rail=r=>{const pts=[];for(let a=a0;a<=a1;a+=.04)pts.push(new THREE.Vector3(Math.cos(a)*r,-a/DA*DY+.55,Math.sin(a)*r));
+  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.25}))};
+S.add(rail(R_STAIR+.85),rail(R_STAIR-.85));
+
+// project panels
+const TL=new THREE.TextureLoader();let loaded=0;
+const panels=[];
+P.forEach((p,i)=>{
+  const g=new THREE.Group();const a=ang(i);
+  g.position.set(Math.cos(a)*R_PANEL,hy(i)+1.25,Math.sin(a)*R_PANEL);
+  g.lookAt(Math.cos(a)*50,hy(i)+1.25,Math.sin(a)*50);
+  const mat=new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:1,side:THREE.DoubleSide});
+  const plane=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);g.add(plane);
+  const frame=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.04,1.04)),new THREE.LineBasicMaterial({color:0x39ff14,transparent:true,opacity:.0}));
+  frame.position.z=-.005;g.add(frame);
+  // landing disc
+  const disc=new THREE.Mesh(new THREE.RingGeometry(.55,.6,64),new THREE.MeshBasicMaterial({color:0x39ff14,transparent:true,opacity:.0,side:THREE.DoubleSide}));
+  disc.rotation.x=-Math.PI/2;disc.position.set(Math.cos(a)*R_STAIR,hy(i)+.05,Math.sin(a)*R_STAIR);S.add(disc);
+  TL.load(p.img,tx=>{tx.colorSpace=THREE.SRGBColorSpace;mat.map=tx;mat.color.set(0xffffff);mat.needsUpdate=true;
+    const asp=tx.image.width/tx.image.height, h=2.3, w=h*asp;plane.scale.set(w,h,1);frame.scale.set(w,h,1);
+    if(++loaded===N)document.getElementById('load').style.opacity=0,setTimeout(()=>document.getElementById('load').remove(),900)});
+  S.add(g);panels.push({g,mat,frame,disc,plane});
+});
+
+// floating dust
+{const n=900,pos=new Float32Array(n*3);for(let i=0;i<n;i++){const r=1+Math.random()*9,a=Math.random()*6.28;pos.set([Math.cos(a)*r,yBot+Math.random()*(axisH+4),Math.sin(a)*r],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+ var dust=new THREE.Points(g,new THREE.PointsMaterial({color:0x9fffb0,size:.03,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(dust)}
+
+const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
+
+// UI
+const card=document.getElementById('card'),dots=document.getElementById('dots');
+P.forEach((p,i)=>{
+  card.insertAdjacentHTML('beforeend',`<article class="it"><div class="n">${String(i+1).padStart(2,'0')} / ${String(N).padStart(2,'0')}</div><h2>${p.t}</h2><div class="meta">${p.y} · ${p.where}</div><p>${p.d}</p><a href="${p.link}">View project</a></article>`);
+  const b=document.createElement('button');b.innerHTML=`<span>${p.t}</span><i></i>`;b.onclick=()=>{target=i};dots.appendChild(b);
+});
+const items=[...card.children],btns=[...dots.children];
+
+// scroll / swipe control
+let target=0,pos=0,cur=-1,acc=0,lastIn=0;
+const hint=document.querySelector('.hint');
+const nudge=d=>{target=Math.max(0,Math.min(N-1,target+d));hint.classList.add('off')};
+addEventListener('wheel',e=>{e.preventDefault();const now=performance.now();acc+=e.deltaY;
+  if(Math.abs(acc)>60&&now-lastIn>650){nudge(Math.sign(acc));acc=0;lastIn=now}},{passive:false});
+let ty=null;addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
+addEventListener('touchend',e=>{if(ty==null)return;const d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>40)nudge(Math.sign(d));ty=null});
+addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='PageDown')nudge(1);if(e.key==='ArrowUp'||e.key==='PageUp')nudge(-1)});
+
+const camAt=(s,out,look)=>{
+  const a=s*DA, y=-s*DY;
+  const mob=innerWidth<760;
+  const ca=a+(mob?.05:.30), rc=mob?14.5:R_CAM, lr=mob?.85:.2;
+  out.set(Math.cos(ca)*rc,y+(mob?2.4:2.0),Math.sin(ca)*rc);
+  const la=a+(mob?0:.42);
+  look.set(Math.cos(la)*R_PANEL*lr,y+(mob?-.35:1.0),Math.sin(la)*R_PANEL*lr);
+};
+const cp=new THREE.Vector3(),lk=new THREE.Vector3();
+const clock=new THREE.Clock();
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+  pos+=(target-pos)*(1-Math.exp(-dt*2.6));
+  camAt(pos,cp,lk);C.position.copy(cp);C.lookAt(lk);
+  const k=Math.round(pos);
+  if(k!==cur){cur=k;items.forEach((el,i)=>el.classList.toggle('on',i===k));btns.forEach((b,i)=>b.classList.toggle('on',i===k))}
+  panels.forEach((p,i)=>{const f=Math.max(0,1-Math.abs(pos-i)*1.4);
+    p.frame.material.opacity=f*.9;p.disc.material.opacity=.15+f*.7;p.mat.opacity=.35+.65*Math.max(f,.0);
+    p.g.position.y=hy(i)+1.25+Math.sin(t*.8+i)*.06});
+  dust.rotation.y=t*.02;
+  comp.render();requestAnimationFrame(frame);
+}
+frame();
+addEventListener('resize',()=>{C.aspect=innerWidth/innerHeight;C.updateProjectionMatrix();R.setSize(innerWidth,innerHeight);comp.setSize(innerWidth,innerHeight)});
+</script>
+</body>
+</html>
