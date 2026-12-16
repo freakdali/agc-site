@@ -80,8 +80,10 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 
 // Example content: replace with the real AR projects
-const P=Array.from({length:9},(_,i)=>{const n=String(i+1).padStart(2,'0');
-  return {t:'AR project '+n,y:'',where:'Title coming soon',d:'Project description coming soon.',img:'vid/'+n+'.jpg',vid:'vid/'+n+'.mp4',link:'#'}});
+// display order of the video files
+const ORDER=['04','01','02','03','07','05','06','08','09'];
+const P=ORDER.map((f,i)=>{const n=String(i+1).padStart(2,'0');
+  return {t:'AR project '+n,y:'',where:'Title coming soon',d:'Project description coming soon.',img:'vid/'+f+'.jpg',vid:'vid/'+f+'.mp4',link:'#'}});
 const N=P.length, DA=Math.PI/2, DY=3.3, R_STAIR=1.9, R_PANEL=4.4, R_CAM=9.6;
 const ang=i=>i*DA, hy=i=>-i*DY;
 
