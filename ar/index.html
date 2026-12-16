@@ -251,7 +251,7 @@ P.forEach((p,i)=>{
   diffuseColor.rgb=on_*in_;
 #endif`)};
   TL.load(p.img,tx=>{tx.colorSpace=THREE.SRGBColorSpace;if(!panels[i].ready){mat.map=tx;mat.color.set(0xffffff);mat.needsUpdate=true}
-    const asp=tx.image.width/tx.image.height, h=5.4, w=h*asp;plane.scale.set(w,h,1);frame.scale.set(w+.16,h+.16,.12);edge.scale.set(w+.16,h+.16,.12);
+    const asp=tx.image.width/tx.image.height, h=5.4, w=h*asp;plane.scale.set(w,h,1);frame.scale.set(w+.16,h+.16,.1);frame.position.z=-.02;edge.scale.set(w+.16,h+.16,.13);edge.position.z=.025;
     if(++loaded===N)tryHide()});
   S.add(g);panels.push({g,mat,frame,edge,edgeMat,plane,uOpen,video:null,ready:false,started:false});
 });
@@ -269,8 +269,8 @@ function startLoad(i){const pn=panels[i];pn.started=true;loadingIdx=i;
   v.src=P[i].vid;v.load();pn.video=v}
 function pump(){if(loadingIdx>=0)return;for(const i of [cur,cur+1]){if(i<0||i>=N)continue;if(!panels[i].started){startLoad(i);return}}}
 let openT=0,soundOn=false;
-function onCurChange(){openT=clock.elapsedTime+.35;panels.forEach((pn,i)=>{if(!pn.video)return;
-  if(i===cur){if(pn.ready){pn.video.currentTime=0;pn.video.muted=!soundOn;pn.video.play().catch(()=>{})}}else{pn.video.pause();pn.video.muted=true}});pump()}
+function onCurChange(){if(panels[cur]&&!panels[cur].opened)openT=clock.elapsedTime+.35;panels.forEach((pn,i)=>{if(!pn.video)return;
+  if(i===cur){if(pn.ready){pn.video.muted=!soundOn;pn.video.play().catch(()=>{})}}else{pn.video.pause();pn.video.muted=true}});pump()}
 function setSound(on){soundOn=on;sndBtn.textContent=on?'SOUND ON':'SOUND OFF';sndBtn.classList.toggle('on',on);
   const pn=panels[cur];if(pn&&pn.video){pn.video.muted=!on;if(on)pn.video.play().catch(()=>{})}}
 const sndBtn=document.getElementById('snd');sndBtn.onclick=e=>{e.stopPropagation();setSound(!soundOn)};
@@ -279,7 +279,7 @@ const fs=document.getElementById('fs'),fsBox=fs.querySelector('.fsbox'),fsLab=fs
 let fsOpen=false;
 function openFS(i){const pn=panels[i];if(!pn.video)return;fsOpen=true;fsLab.textContent='AR//'+String(i+1).padStart(2,'0')+'  ·  '+P[i].t.toUpperCase();
   const v=pn.video;v.className='fsv';fsBox.prepend(v);fs.classList.add('on');fsBox.classList.remove('anim');void fsBox.offsetWidth;fsBox.classList.add('anim');
-  v.currentTime=0;setSound(true);v.play().catch(()=>{})}
+  setSound(true);v.play().catch(()=>{})}
 function closeFS(){if(!fsOpen)return;fsOpen=false;fs.classList.remove('on');const v=fsBox.querySelector('video');if(v)setTimeout(()=>{if(!fsOpen)v.remove()},400)}
 fs.addEventListener('click',e=>{if(e.target===fs||e.target.classList.contains('x'))closeFS()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeFS()});
@@ -340,7 +340,8 @@ function frame(){
   const k=Math.round(pos);
   if(k!==cur){cur=k;onCurChange();items.forEach((el,i)=>el.classList.toggle('on',i===k));btns.forEach((b,i)=>b.classList.toggle('on',i===k))}
   panels.forEach((p,i)=>{const f=Math.max(0,1-Math.abs(pos-i)*1.4);
-    if(i===cur)p.uOpen.value=Math.min(1,Math.max(0,(t-openT)/1.1));else p.uOpen.value=Math.max(0,p.uOpen.value-dt*3);
+    // the TV switch-on plays once per video; afterwards the screen keeps its last frame
+    if(p.opened)p.uOpen.value=1;else if(i===cur){p.uOpen.value=Math.min(1,Math.max(0,(t-openT)/1.1));if(p.uOpen.value>=1)p.opened=true}else p.uOpen.value=Math.max(0,p.uOpen.value-dt*3);
     p.edgeMat.opacity=.25+f*.75;const lv=.3+.7*f;if(p.ready||p.mat.map)p.mat.color.setScalar(lv);
     p.g.position.y=hy(i)+1.7+Math.sin(t*.8+i)*.06});
   rungs.parent&&(rungs.material.opacity=1);
