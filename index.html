@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Freak Dali, AGC intro</title>
 <meta name="claude:search" content="Intro cover for an artist website: a 3D model of a hexagon of engraved obelisks around a central structure, made of glowing particles in a night desert. The camera slowly orbits, and moving the mouse blows the particles away to reveal the solid model, after which they drift back.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -122,6 +122,21 @@ body.reading .titlebox .agc{pointer-events:none}
 .ghead h2{margin:0!important}
 .igbtn{display:inline-flex;align-items:center;gap:10px;font:500 13px Unbounded,sans-serif;color:#f4f0fa;text-decoration:none;padding:11px 20px;border:1.5px solid #ffffff88;border-radius:999px;background:rgba(0,0,0,.3);transition:border-color .3s,color .3s}
 .igbtn:hover,.igbtn:focus-visible{border-color:#39ff14;color:#39ff14}
+html,body{touch-action:none;overscroll-behavior:none}
+.panel{touch-action:pan-y}
+@media(max-width:700px){
+#story{width:calc(100vw - 20px)!important;bottom:calc(14px + env(safe-area-inset-bottom))!important}
+#story .page{font-size:18px!important;line-height:1.5!important;padding:14px 14px!important;inset:auto 0 0 0!important}
+#story .stage{min-height:13.5em!important}
+#story .arr{width:52px!important;height:52px!important;font-size:24px!important}
+#story .nav{gap:18px!important;margin-top:14px!important}
+#story .dots{gap:12px!important}
+#story .dots button{width:11px!important;height:11px!important}
+#storyHead .emb{width:38px!important}
+#storyHead h2.tl{width:min(62vw,300px)!important}
+.toplinks{top:auto!important;bottom:auto!important;top:calc(104px + env(safe-area-inset-top))!important;right:12px!important}
+.toplinks .side{font-size:11px!important;padding:7px 12px!important}
+}
 </style>
 </head>
 <body>
@@ -184,7 +199,7 @@ body.reading .titlebox .agc{pointer-events:none}
 
 <script>
 // logo: title in Unbounded with particles rising off the letters (anti-gravity)
-(()=>{const cv=document.getElementById('logo'),ctx=cv.getContext('2d');const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+(()=>{const cv=document.getElementById('logo'),ctx=cv.getContext('2d');const reduce=true; // particles off
 const TXT='ANTI-GRAVITATIONAL CHAMBER',G=[57,255,20],P=[176,77,255];
 let W,H,pts=[],parts=[],face,mouse={x:-1e4,y:-1e4};
 function layout(){const dpr=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;if(!W)return;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
@@ -536,6 +551,17 @@ for(let i=0;i<n;i++){const y=Tt[i],k=K[i];
   status.style.opacity=0;setTimeout(()=>status.remove(),800);
   const R2=1;let zoom=1,zoomT=1;
   document.querySelector('.ui .enter').addEventListener('click',e=>{e.preventDefault();zoomT=.3;aimReq=true});
+  let pinch0=null,pz0=1,sw=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+  addEventListener('touchstart',e=>{if(document.body.classList.contains('panel-open'))return;
+    if(e.touches.length===2){pinch0=tdist(e.touches);pz0=zoomT;sw=null}
+    else if(e.touches.length===1){sw={x:e.touches[0].clientX,y:e.touches[0].clientY,t:performance.now()}}},{passive:true});
+  addEventListener('touchmove',e=>{if(!pinch0||e.touches.length!==2)return;const r=pinch0/tdist(e.touches);
+    if(reading){if(r>1.25){zoomT=1;document.body.classList.remove('zoomed');pinch0=null}return}
+    zoomT=Math.min(1.25,Math.max(.3,pz0*r));document.body.classList.toggle('zoomed',zoomT<.97)},{passive:true});
+  addEventListener('touchend',e=>{if(e.touches.length<2)pinch0=null;
+    if(sw&&e.touches.length===0&&e.changedTouches.length){const t=e.changedTouches[0],dx=t.clientX-sw.x,dy=t.clientY-sw.y;
+      if(reading&&!document.body.classList.contains('panel-open')&&Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3&&performance.now()-sw.t<800)go(dx<0?cur+1:cur-1)}
+    sw=null},{passive:true});
   let wAcc=0,wLock=0;addEventListener('wheel',e=>{if(document.body.classList.contains('panel-open'))return;e.preventDefault();
     if(reading){if(e.deltaY>0){zoomT=1;document.body.classList.remove('zoomed')}return}
     zoomT=Math.min(1.25,Math.max(.3,zoomT*(1+e.deltaY*.0008)));document.body.classList.toggle('zoomed',zoomT<.97)},{passive:false});
