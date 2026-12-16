@@ -137,6 +137,7 @@ html,body{touch-action:none;overscroll-behavior:none}
 .toplinks{top:auto!important;bottom:auto!important;top:calc(104px + env(safe-area-inset-top))!important;right:12px!important}
 .toplinks .side{font-size:11px!important;padding:7px 12px!important}
 }
+body.reading #storyHead{pointer-events:auto;cursor:pointer}
 </style>
 </head>
 <body>
@@ -550,7 +551,7 @@ for(let i=0;i<n;i++){const y=Tt[i],k=K[i];
     else {const a=entryAng+ct*.12;tP.set(ctr.x+Math.cos(a)*radius,eye+Math.sin(performance.now()/1000*.25)*.8,ctr.z+Math.sin(a)*radius);tL.set(ctr.x,sz.y*.35,ctr.z)}};
   status.style.opacity=0;setTimeout(()=>status.remove(),800);
   const R2=1;let zoom=1,zoomT=1;
-  document.querySelector('.ui .enter').addEventListener('click',e=>{e.preventDefault();zoomT=.3;aimReq=true});
+  document.querySelector('.ui .enter').addEventListener('click',e=>{e.preventDefault();zoomT=.3;aimReq=true});document.getElementById('storyHead').addEventListener('click',()=>{if(!reading)return;zoomT=1;document.body.classList.remove('zoomed')});
   let pinch0=null,pz0=1,sw=null;const tdist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
   addEventListener('touchstart',e=>{if(document.body.classList.contains('panel-open'))return;
     if(e.touches.length===2){pinch0=tdist(e.touches);pz0=zoomT;sw=null}
