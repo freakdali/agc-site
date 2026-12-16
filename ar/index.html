@@ -34,6 +34,22 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 .hint.off{opacity:0}
 .hint .mb{display:none}
 @media (max-width:760px){.hint .dk{display:none}.hint .mb{display:inline}.hint{text-align:left;padding-left:20px}}
+#hire{position:fixed;z-index:5;left:50%;top:54%;transform:translate(-50%,-46%);width:min(540px,88vw);max-height:78vh;overflow:auto;box-sizing:border-box;padding:28px 30px 22px;background:rgba(5,3,10,.82);border:1px solid rgba(57,255,20,.45);box-shadow:0 0 50px rgba(57,255,20,.1);opacity:0;pointer-events:none;transition:opacity .6s,transform .6s}
+#hire.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+#hire .c{position:absolute;width:22px;height:22px;border:2px solid #39ff14}
+#hire .tl{left:-1px;top:-1px;border-right:0;border-bottom:0}#hire .tr{right:-1px;top:-1px;border-left:0;border-bottom:0}#hire .bl{left:-1px;bottom:-1px;border-right:0;border-top:0}#hire .br{right:-1px;bottom:-1px;border-left:0;border-top:0}
+#hire .hk{font-size:11px;letter-spacing:.3em;color:#39ff14}
+#hire h2{font-family:Unbounded;font-weight:700;font-size:clamp(20px,2.4vw,30px);text-transform:uppercase;margin:10px 0 6px;line-height:1.1}
+#hire .lead{margin:0 0 16px;opacity:.75;font-size:14px}
+#hire label{display:block;font-size:11px;letter-spacing:.2em;text-transform:uppercase;opacity:.85;margin-bottom:12px;flex:1}
+#hire .row{display:flex;gap:12px}
+#hire input,#hire select,#hire textarea{display:block;width:100%;box-sizing:border-box;margin-top:6px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.2);color:#fff;font:15px 'Space Grotesk',sans-serif;padding:10px 12px;border-radius:0;letter-spacing:0;text-transform:none}
+#hire select option{background:#0b0a10}
+#hire input:focus,#hire select:focus,#hire textarea:focus{outline:none;border-color:#39ff14}
+#hire button{all:unset;cursor:pointer;margin-top:4px;padding:12px 22px;background:#39ff14;color:#05030a;font-family:Unbounded;font-weight:700;font-size:12px;letter-spacing:.2em;text-transform:uppercase}
+#hire .st{display:inline-block;margin-left:12px;font-size:12px;color:#39ff14}
+body.at-hire #card{opacity:0}
+@media (max-width:760px){#hire{top:52%;padding:22px 18px 18px}#hire .row{flex-direction:column;gap:0}}
 #snd{all:unset;position:fixed;z-index:4;right:clamp(14px,3vw,40px);bottom:calc(20px + env(safe-area-inset-bottom));cursor:pointer;font-family:'Space Grotesk';font-size:11px;letter-spacing:.25em;padding:9px 14px;border:1px solid rgba(255,255,255,.35);border-radius:99px;color:rgba(255,255,255,.7)}
 #snd.on{border-color:#39ff14;color:#39ff14}
 #fs{position:fixed;inset:0;z-index:20;background:rgba(3,2,6,.94);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
@@ -68,6 +84,17 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 <header class="top"><h1>Augmented reality</h1><p>Freak Dali, selected projects</p></header>
 <div id="card"></div>
 <nav id="dots" aria-label="Projects"></nav>
+<form id="hire" autocomplete="on">
+  <i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i>
+  <div class="hk">// END OF SEQUENCE</div>
+  <h2>Bring AR to your project</h2>
+  <p class="lead">Murals, print, events and brands. Tell us what you have in mind.</p>
+  <div class="row"><label>Name<input name="n" required></label><label>Email<input name="e" type="email" required></label></div>
+  <label>Project type<select name="t"><option>AR for murals and artwork</option><option>AR for print</option><option>AR for events</option><option>Brand filter / campaign</option><option>Other</option></select></label>
+  <div class="row"><label>Where and when<input name="w" placeholder="City, date"></label><label>Budget (optional)<input name="b" placeholder="USD"></label></div>
+  <label>Message<textarea name="m" rows="3" required></textarea></label>
+  <button type="submit">Send request</button><div class="st"></div>
+</form>
 <div class="hint"><span class="dk">Scroll to descend · click a video to expand</span><span class="mb">Swipe · tap to expand</span></div>
 <button id="snd" type="button">SOUND OFF</button>
 <div id="fs"><div class="fsbox"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="lab"></div><div class="rec">REC ●</div><button class="x" type="button" aria-label="Close">✕</button></div></div>
@@ -80,7 +107,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 
 // Example content: replace with the real AR projects
 // display order of the video files
-const ORDER=['04','01','02','03','07','05','06','08','09'];
+const ORDER=['04','01','02','03','07','05','08'];
 const P=ORDER.map((f,i)=>{const n=String(i+1).padStart(2,'0');
   return {t:'AR project '+n,y:'',where:'Title coming soon',d:'Project description coming soon.',img:'vid/'+f+'.jpg',vid:'vid/'+f+'.mp4',link:'#'}});
 const N=P.length, DA=Math.PI/2, DY=3.3, R_STAIR=1.9, R_PANEL=4.4, R_CAM=9.6;
@@ -98,7 +125,7 @@ const key=new THREE.DirectionalLight(0xffffff,.9);key.position.set(5,10,6);S.add
 
 // DNA double helix: thick glassy strands that taper to a single point at the last project
 const yTop=1.6, yBot=hy(N-1)-2.6, axisH=yTop-yBot;
-const R_H=2.0, a0=-1.2, aEnd=(N-1)*DA, a1=aEnd, yOf=a=>-a/DA*DY, PH=Math.PI*.78;
+const R_H=2.0, a0=-1.2, aEnd=N*DA, a1=aEnd, yOf=a=>-a/DA*DY, PH=Math.PI*.78;
 const uOf=a=>Math.min(1,Math.max(0,(a-a0)/(aEnd-a0)));
 const rad=a=>R_H*Math.pow(1-uOf(a),.85), tk=a=>1-uOf(a)*.8;
 const hp=(a,off)=>new THREE.Vector3(Math.cos(a+off)*rad(a),yOf(a),Math.sin(a+off)*rad(a));
@@ -306,17 +333,26 @@ P.forEach((p,i)=>{
   card.insertAdjacentHTML('beforeend',`<article class="it"><div class="n">${String(i+1).padStart(2,'0')} / ${String(N).padStart(2,'0')}</div><h2>${p.t}</h2><div class="meta">${[p.y,p.where].filter(Boolean).join(' · ')}</div><p>${p.d}</p></article>`);
   const b=document.createElement('button');b.innerHTML=`<span>${p.t}</span><i></i>`;b.onclick=()=>{target=i};dots.appendChild(b);
 });
+{const b=document.createElement('button');b.className='hb';b.innerHTML='<span>Hire</span><i></i>';b.onclick=()=>{target=N};dots.appendChild(b)}
 const items=[...card.children],btns=[...dots.children];
+// final stop at the tip of the DNA: commission request form (sent through the visitor's email app)
+const CONTACT_EMAIL='';// TODO: set the public contact address
+const hire=document.getElementById('hire');
+hire.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  const body=['Name: '+f.n.value,'Email: '+f.e.value,'Project type: '+f.t.value,'Where / when: '+f.w.value,'Budget: '+(f.b.value||'-'),'','Message:',f.m.value].join('\n');
+  if(CONTACT_EMAIL){location.href='mailto:'+CONTACT_EMAIL+'?subject='+encodeURIComponent('AR commission: '+f.t.value)+'&body='+encodeURIComponent(body);f.querySelector('.st').textContent='Opening your email app…'}
+  else f.querySelector('.st').textContent='Contact email not set yet.'});
+const inHire=e=>hire.contains(e.target),scrollable=()=>hire.scrollHeight>hire.clientHeight+4;
 
 // scroll / swipe control
 let target=0,pos=0,cur=-1,acc=0,lastIn=0;
 const hint=document.querySelector('.hint');
-const nudge=d=>{target=Math.max(0,Math.min(N-1,target+d));hint.classList.add('off')};
-addEventListener('wheel',e=>{e.preventDefault();const now=performance.now();acc+=e.deltaY;
+const nudge=d=>{target=Math.max(0,Math.min(N,target+d));hint.classList.add('off')};
+addEventListener('wheel',e=>{if(inHire(e)&&scrollable())return;e.preventDefault();const now=performance.now();acc+=e.deltaY;
   if(Math.abs(acc)>60&&now-lastIn>650){nudge(Math.sign(acc));acc=0;lastIn=now}},{passive:false});
 let ty=null;addEventListener('touchstart',e=>{ty=e.touches[0].clientY},{passive:true});
-addEventListener('touchend',e=>{if(ty==null)return;const d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>40)nudge(Math.sign(d));ty=null});
-addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='PageDown')nudge(1);if(e.key==='ArrowUp'||e.key==='PageUp')nudge(-1)});
+addEventListener('touchend',e=>{if(ty==null||(inHire(e)&&scrollable()))return;const d=ty-e.changedTouches[0].clientY;if(Math.abs(d)>40)nudge(Math.sign(d));ty=null});
+addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='ArrowDown'||e.key==='PageDown')nudge(1);if(e.key==='ArrowUp'||e.key==='PageUp')nudge(-1)});
 
 const camAt=(s,out,look)=>{
   const a=s*DA, y=-s*DY;
@@ -339,7 +375,7 @@ function frame(){
   camAt(pos,cp,lk);C.position.copy(cp);C.lookAt(lk);
   if(target!==lastTarget){lastTarget=target;const pn=panels[target];if(pn&&pn.ready&&pn.video.paused){pn.video.muted=true;pn.video.play().catch(()=>{})}pump()}
   const k=Math.round(pos);
-  if(k!==cur){cur=k;onCurChange();items.forEach((el,i)=>el.classList.toggle('on',i===k));btns.forEach((b,i)=>b.classList.toggle('on',i===k))}
+  if(k!==cur){cur=k;onCurChange();items.forEach((el,i)=>el.classList.toggle('on',i===k));btns.forEach((b,i)=>b.classList.toggle('on',i===k));hire.classList.toggle('on',k===N);document.body.classList.toggle('at-hire',k===N)}
   panels.forEach((p,i)=>{const f=Math.max(0,1-Math.abs(pos-i)*1.4);
     // the TV switch-on plays once per video; afterwards the screen keeps its last frame
     if(p.opened)p.uOpen.value=1;else if(i===cur){p.uOpen.value=Math.min(1,Math.max(0,(t-openT)/1.1));if(p.uOpen.value>=1)p.opened=true}else p.uOpen.value=Math.max(0,p.uOpen.value-dt*3);
