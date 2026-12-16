@@ -31,7 +31,6 @@ html,body{margin:0;height:100%;background:#05030a;color:#f4f0fa;font:16px/1.5 'S
 </head>
 <body>
 <canvas id="gl" aria-label="3D view of the Platonic Dreams controller"></canvas>
-<header class="head"><h1>Platonic Dreams</h1><p>Controller</p></header>
 <div class="kring" id="kring"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="88" fill="rgba(10,8,16,.18)" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><path id="karc" fill="none" stroke="#39ff14" stroke-width="5" stroke-linecap="round" style="filter:drop-shadow(0 0 6px #39ff14)"/><g id="kticks"></g><circle id="kdot" r="7" fill="#fff"/></svg></div>
 <div id="status"><span id="pct">Loading 0%</span></div>
 <script type="importmap">
@@ -112,6 +111,10 @@ function setupInteractive(m){
   const black=byName('Material.020');const bc=comps(black);
   const caps=bc.out.filter(p=>{const b=new THREE.Box3().setFromBufferAttribute(bake(black,p.list).attributes.position);const s=b.getSize(new THREE.Vector3());return s.x<.3&&s.y>.06&&p.c.y>.28});
   caps.forEach(p=>knobs.push({c:p.c.clone(),v:0,target:0,grp:new THREE.Group()}));
+  // order knobs clockwise around the panel (on screen) so their colors read as one gradient
+  {const cx=knobs.reduce((a,k)=>a+k.c.x,0)/knobs.length,cz=knobs.reduce((a,k)=>a+k.c.z,0)/knobs.length;
+   knobs.sort((a,b)=>Math.atan2(-(a.c.z-cz),-(a.c.x-cx))-Math.atan2(-(b.c.z-cz),-(b.c.x-cx)))}
+  knobs.forEach((k,i)=>{k.col=new THREE.Color().setHSL((.33+i*.14)%1,1,.55)});
   knobs.forEach(k=>{k.grp.position.copy(k.c);S.add(k.grp)});
   const near=c=>{let best=-1,d=1e9;knobs.forEach((k,i)=>{const dd=Math.hypot(c.x-k.c.x,c.z-k.c.z);if(dd<d){d=dd;best=i}});return d<.16?best:-1};
   // move the rotating parts (black cap, orange and metal knob parts) into per-knob pivots
@@ -126,10 +129,10 @@ function setupInteractive(m){
   function levelize(mesh,assign,base,preset){if(!mesh)return;let id=preset;if(!id){const {out,n}=comps(mesh);id=new Float32Array(n).fill(-1);
     for(const p of out){const L=assign(p);for(const i of p.list)id[i]=L}}
     mesh.geometry.setAttribute('aL',new THREE.BufferAttribute(id,1));const mt=mesh.material;
-    mt.onBeforeCompile=sh=>{sh.uniforms.uLv=lightU.uLv;
+    mt.onBeforeCompile=sh=>{sh.uniforms.uLv=lightU.uLv;sh.uniforms.uKc={value:knobs.map(k=>k.col)};
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aL;varying float vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=aL;');
-      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uLv[64];varying float vL;')
-        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat lv=vL<0.?'+base+':uLv[int(vL+.5)];totalEmissiveRadiance*=lv;diffuseColor.rgb*=mix(.25,1.,lv);')};
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uLv[64];uniform vec3 uKc[5];varying float vL;')
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat lv=vL<0.?'+base+':uLv[int(vL+.5)];if(vL>=0.){int ki=vL<39.5?int(vL/8.+.01):int(vL-40.+.5);totalEmissiveRadiance=uKc[ki]*1.6;diffuseColor.rgb=uKc[ki]*.25;}totalEmissiveRadiance*=lv;diffuseColor.rgb*=mix(.25,1.,lv);')};
     mt.needsUpdate=true}
   // 8 LEDs per knob, ranked clockwise on screen starting at 7:30, matching the ring UI
   const A0=Math.PI*.75,uiAng=(c,k)=>{const a=Math.atan2(-(c.z-k.c.z),-(c.x-k.c.x));return ((a-A0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)};
@@ -147,7 +150,7 @@ function setupInteractive(m){
     mt.onBeforeCompile=sh=>{Object.assign(sh.uniforms,acrylicU);
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWPa;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvWPa=(modelMatrix*vec4(transformed,1.)).xyz;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uT;uniform vec3 uC;varying vec3 vWPa;vec3 hue(float h){return clamp(abs(mod(h*6.+vec3(0.,4.,2.),6.)-3.)-1.,0.,1.);}')
-        .replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\nvec4 et=texture2D(emissiveMap,vEmissiveMapUv);float eg=et.a*dot(et.rgb,vec3(.333));\n#else\nfloat eg=0.;\n#endif\nvec2 dd=vWPa.xz-uC.xz;float ang=atan(dd.y,dd.x)/6.2832;float rr=length(dd);\nvec3 led=hue(fract(ang+uT*.06));\ntotalEmissiveRadiance=led*eg*(5.+1.5*smoothstep(.4,1.5,rr));diffuseColor.a=max(diffuseColor.a,eg*.95);diffuseColor.rgb*=1.-eg*.85;')};
+        .replace('#include <emissivemap_fragment>','#ifdef USE_EMISSIVEMAP\nvec4 et=texture2D(emissiveMap,vEmissiveMapUv);float eg=et.a*dot(et.rgb,vec3(.333));\n#else\nfloat eg=0.;\n#endif\nvec2 dd=vWPa.xz-uC.xz;float ang=atan(dd.y,dd.x)/6.2832;float rr=length(dd);\nvec3 led=hue(fract(ang+uT*.12));\ntotalEmissiveRadiance=led*eg*(5.+1.5*smoothstep(.4,1.5,rr));diffuseColor.a=max(diffuseColor.a,eg*.95);diffuseColor.rgb*=1.-eg*.85;')};
     mt.needsUpdate=true}
   setupKnobUI();
 }
@@ -163,7 +166,7 @@ function setupKnobUI(){
   let act=-1,lastA=0,hideT=0;
   const draw=k=>{const a1=A0+SPAN*k.v;const r=88,x0=Math.cos(A0)*r,y0=Math.sin(A0)*r,x1=Math.cos(a1)*r,y1=Math.sin(a1)*r;
     arc.setAttribute('d',k.v<.002?'':`M${x0} ${y0}A${r} ${r} 0 ${SPAN*k.v>Math.PI?1:0} 1 ${x1} ${y1}`);dot.setAttribute('cx',x1);dot.setAttribute('cy',y1)};
-  const open=i=>{act=i;const [x,y]=toScreen(knobs[i].c);const d=Math.max(130,knobPx()*3.4);ring.style.setProperty('--d',d+'px');ring.style.left=x+'px';ring.style.top=y+'px';ring.classList.add('on');draw(knobs[i])};
+  const open=i=>{act=i;const [x,y]=toScreen(knobs[i].c);const d=Math.max(70,knobPx()*1.7);arc.setAttribute('stroke','#'+knobs[i].col.getHexString());arc.style.filter='drop-shadow(0 0 6px #'+knobs[i].col.getHexString()+')';ring.style.setProperty('--d',d+'px');ring.style.left=x+'px';ring.style.top=y+'px';ring.classList.add('on');draw(knobs[i])};
   const cvs=R.domElement;
   cvs.addEventListener('pointerdown',e=>{if(!knobs.length)return;let best=-1,bd=1e9;knobs.forEach((k,i)=>{const [x,y]=toScreen(k.c);const d=Math.hypot(e.clientX-x,e.clientY-y);if(d<bd){bd=d;best=i}});
     const lim=Math.max(55,knobPx()*1.8);if(bd>lim){act=-1;ring.classList.remove('on');return}
@@ -194,7 +197,7 @@ load().then(g=>{
   let layer=0;
   m.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(!mt)return;
     // acrylic diffuser: plain frosted transparency instead of a transmission pass (that pass caused the doubled, warped center)
-    if(mt.transmission>0){const n=new THREE.MeshPhysicalMaterial({color:0xdfffe0,roughness:.35,clearcoat:mt.clearcoat||.8,clearcoatRoughness:.2,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide});o.material=n;o.renderOrder=3;o.castShadow=false}
+    if(mt.transmission>0){const n=new THREE.MeshPhysicalMaterial({color:0xdfffe0,roughness:.5,clearcoat:.2,clearcoatRoughness:.4,envMapIntensity:.1,transparent:true,opacity:.1,depthWrite:false,side:THREE.DoubleSide});o.material=n;o.renderOrder=3;o.castShadow=false}
     else if(mt.transparent){mt.depthWrite=false;o.renderOrder=2+(++layer)*.01;o.castShadow=false}
     // tame the LEDs
     if(mt.emissiveIntensity>1)mt.emissiveIntensity=Math.min(mt.emissiveIntensity,mt.name==='Light.001'?5:2.6);
