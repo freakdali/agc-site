@@ -55,12 +55,11 @@ const R=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:
 R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));R.setSize(innerWidth,innerHeight);
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const S=new THREE.Scene();S.background=new THREE.Color(0x05030a);S.fog=new THREE.Fog(0x05030a,9,20);
+const S=new THREE.Scene();S.background=new THREE.Color(0x05030a);
 const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
 const C=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);
-const ctl=new OrbitControls(C,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.06;ctl.enablePan=false;ctl.autoRotate=true;ctl.autoRotateSpeed=.6;
-ctl.addEventListener('start',()=>{hint.classList.add('gone');ctl.autoRotate=false;clearTimeout(ctl._t)});
-ctl.addEventListener('end',()=>{ctl._t=setTimeout(()=>ctl.autoRotate=true,6000)});
+const ctl=new OrbitControls(C,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.06;ctl.enablePan=false;ctl.autoRotate=false;
+ctl.addEventListener('start',()=>hint.classList.add('gone'));
 
 // lights: soft key + cool rim, the controller's own LEDs do the rest through bloom
 const key=new THREE.DirectionalLight(0xfff1e0,1.6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;S.add(key);
@@ -68,7 +67,7 @@ const rim=new THREE.DirectionalLight(0x8a7bff,.5);S.add(rim);
 S.add(new THREE.HemisphereLight(0x6a6080,0x0a0710,.35));
 
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.36,.4,.9);comp.addPass(bloom);comp.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.24,.3,.92);comp.addPass(bloom);comp.addPass(new OutputPass());
 
 async function load(){
   const res=await fetch('model.json');
@@ -96,7 +95,7 @@ load().then(g=>{
   S.add(m);
   box=new THREE.Box3().setFromObject(m);const s2=box.getSize(new THREE.Vector3()),ctr=box.getCenter(new THREE.Vector3());
   // floor that catches shadows and the green glow
-  const fl=new THREE.Mesh(new THREE.CircleGeometry(60,96),new THREE.MeshStandardMaterial({color:0x0a0810,roughness:.7,metalness:.1}));
+  const fl=new THREE.Mesh(new THREE.CircleGeometry(60,96),new THREE.MeshStandardMaterial({color:0x05030a,roughness:1,metalness:0}));
   fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;S.add(fl);
   const glow=new THREE.PointLight(0x39ff14,1.5,5,2);glow.position.set(ctr.x,s2.y+.3,ctr.z);S.add(glow);
   key.position.set(ctr.x+4,7,ctr.z+5);key.target.position.copy(ctr);S.add(key.target);
@@ -104,7 +103,8 @@ load().then(g=>{
   rim.position.set(ctr.x-5,3,ctr.z-4);
   ctl.target.copy(ctr);
   const r=Math.max(s2.x,s2.z)*1.05/Math.tan(THREE.MathUtils.degToRad(C.fov/2))/Math.min(1.6,Math.max(.75,C.aspect));
-  C.position.set(ctr.x+r*.55,ctr.y+r*.5,ctr.z+r*.7);
+  const AZ=+(new URLSearchParams(location.search).get('az')||0)*Math.PI/180,EL=52*Math.PI/180;
+  C.position.set(ctr.x+Math.sin(AZ)*Math.cos(EL)*r,ctr.y+Math.sin(EL)*r,ctr.z+Math.cos(AZ)*Math.cos(EL)*r);
   ctl.minDistance=r*.25;ctl.maxDistance=r*2;ctl.maxPolarAngle=Math.PI*.49;
   ctl.update();
   status.classList.add('done');
