@@ -175,7 +175,20 @@ function setupInteractive(m){
   setupKnobUI();
 }
 let knobLevels=null;
-function applyLevels(){if(!knobLevels)return;knobs.forEach((k,i)=>{for(let j=0;j<8;j++)knobLevels[i*8+j]=THREE.MathUtils.clamp(k.v*8-j,0,1);knobLevels[40+i]=.25+.75*k.v;k.grp.rotation.y=-k.v*Math.PI*1.75;if(k.capMat)k.capMat.emissiveIntensity=.12+.5*k.v})}
+// ---------- sound: one looping layer per knob, volume follows the knob ----------
+const SOUNDS=['audio/k1.wav','audio/k2.wav','audio/k3.wav','audio/k4.wav',null]; // 5th sound still to come
+let actx=null;const gains=[];
+function startAudio(){
+  if(actx){if(actx.state!=='running')actx.resume();return}
+  actx=new (window.AudioContext||window.webkitAudioContext)();
+  const master=actx.createGain();master.gain.value=.9;master.connect(actx.destination);
+  Promise.all(SOUNDS.map(u=>u?fetch(u).then(r=>r.arrayBuffer()).then(b=>actx.decodeAudioData(b)).catch(e=>{console.error(e);return null}):null)).then(bufs=>{
+    const t0=actx.currentTime+.08;
+    bufs.forEach((b,i)=>{const g=actx.createGain();g.gain.value=0;g.connect(master);gains[i]=g;if(!b)return;
+      const src=actx.createBufferSource();src.buffer=b;src.loop=true;src.connect(g);src.start(t0)});
+    window.__audio={actx,gains,bufs:bufs.map(b=>b&&b.duration)};applyLevels()});
+}
+function applyLevels(){if(!knobLevels)return;knobs.forEach((k,i)=>{for(let j=0;j<8;j++)knobLevels[i*8+j]=THREE.MathUtils.clamp(k.v*8-j,0,1);knobLevels[40+i]=.25+.75*k.v;k.grp.rotation.y=-k.v*Math.PI*1.75;if(actx&&gains[i])gains[i].gain.setTargetAtTime(k.v*k.v,actx.currentTime,.04);if(k.capMat)k.capMat.emissiveIntensity=.12+.5*k.v})}
 // ---------- ring UI ----------
 function setupKnobUI(){
   const ring=document.getElementById('kring'),arc=document.getElementById('karc'),dot=document.getElementById('kdot'),ticks=document.getElementById('kticks');
@@ -205,7 +218,7 @@ function setupKnobUI(){
     isvg.innerHTML=h};
   setTimeout(()=>{drawIntro();intro.classList.add('on')},500);addEventListener('resize',drawIntro);
   const hideIntro=()=>{if(introDone)return;introDone=true;intro.classList.remove('on')};
-  cvs.addEventListener('pointerdown',()=>{if(act>=0)hideIntro()});
+  cvs.addEventListener('pointerdown',()=>{if(act>=0){hideIntro();startAudio()}});
   applyLevels();window.__knobs=knobs;window.__ks=i=>toScreen(knobs[i].c);
 }
 
