@@ -81,31 +81,58 @@ const key=new THREE.DirectionalLight(0xffffff,.9);key.position.set(5,10,6);S.add
 const yTop=1.6, yBot=hy(N-1)-2.6, axisH=yTop-yBot;
 const R_H=1.9, a0=-1.2, a1=(N-1)*DA+1.2, yOf=a=>-a/DA*DY, PH=Math.PI*.78;
 const helixPts=(off)=>{const pts=[];for(let a=a0;a<=a1;a+=.05)pts.push(new THREE.Vector3(Math.cos(a+off)*R_H,yOf(a),Math.sin(a+off)*R_H));return pts};
-const mkStrand=(off,c)=>{const cur=new THREE.CatmullRomCurve3(helixPts(off));
-  const tube=new THREE.Mesh(new THREE.TubeGeometry(cur,600,.075,10,false),new THREE.MeshStandardMaterial({color:0x15121c,metalness:.6,roughness:.35,emissive:c,emissiveIntensity:.35}));
-  S.add(tube)};
-mkStrand(0,0x39ff14);mkStrand(PH,0xa23cff);
-// base pairs (rungs) + nodes
-const RSTEP=.32, nR=Math.ceil((a1-a0)/RSTEP);
-const rungGeo=new THREE.CylinderGeometry(.035,.035,1,8);rungGeo.rotateZ(Math.PI/2);
-const rungs=new THREE.InstancedMesh(rungGeo,new THREE.MeshBasicMaterial({color:0xffffff}),nR*2);
-const nodes=new THREE.InstancedMesh(new THREE.SphereGeometry(.11,16,12),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.3,roughness:.3,emissive:0x222222}),nR*2);
-const m=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),col=new THREE.Color(),X=new THREE.Vector3(1,0,0);
-const BASE=[0x39ff14,0xa23cff,0x2f6bff,0xffd21a];
+const GLOW=0x39ff14;
+const glass=(o)=>new THREE.MeshBasicMaterial({color:GLOW,transparent:true,opacity:o,depthWrite:false,blending:THREE.AdditiveBlending});
+const mkStrand=(off)=>{const cur=new THREE.CatmullRomCurve3(helixPts(off));
+  S.add(new THREE.Mesh(new THREE.TubeGeometry(cur,600,.11,12,false),glass(.07)));
+  S.add(new THREE.Mesh(new THREE.TubeGeometry(cur,600,.03,8,false),glass(.38)))};
+mkStrand(0);mkStrand(PH);
+// base pairs: each half dissolves into particles deeper down the helix
+const RSTEP=.3, nR=Math.ceil((a1-a0)/RSTEP);
+const rungGeo=new THREE.CylinderGeometry(.04,.04,1,8);rungGeo.rotateZ(Math.PI/2);
+const rungs=new THREE.InstancedMesh(rungGeo,glass(.3),nR*2);
+const nodes=new THREE.InstancedMesh(new THREE.SphereGeometry(.08,14,10),glass(.35),nR*2);
+const m=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),X=new THREE.Vector3(1,0,0);
+const PPH=30, pPos=[],pDir=[],pTh=[],pSeed=[];
+const rnd=(k=>()=>(k=(k*16807)%2147483647)/2147483647)(7);
 for(let k=0;k<nR;k++){
-  const a=a0+k*RSTEP,y=yOf(a);
+  const a=a0+k*RSTEP,y=yOf(a),depth=k/(nR-1);
   const A=new THREE.Vector3(Math.cos(a)*R_H,y,Math.sin(a)*R_H),B=new THREE.Vector3(Math.cos(a+PH)*R_H,y,Math.sin(a+PH)*R_H);
-  const M=A.clone().lerp(B,.5),gap=.06;
-  const bi=k%4, c1=BASE[bi], c2=BASE[(bi+1)%4];
-  [[A,M,c1],[M,B,c2]].forEach(([P1,P2,c],h)=>{
-    const d=P2.clone().sub(P1),L=d.length()-gap;q.setFromUnitVectors(X,d.clone().normalize());
-    const ctr=P1.clone().add(P2).multiplyScalar(.5).add(d.clone().normalize().multiplyScalar(h?gap/2:-gap/2));
-    m.compose(ctr,q,new THREE.Vector3(L,1,1));rungs.setMatrixAt(k*2+h,m);col.set(c);rungs.setColorAt(k*2+h,col);
+  const M=A.clone().lerp(B,.5);
+  [[A,M],[B,M]].forEach(([P1,P2],h)=>{
+    // dis: 0 intact .. 1 fully dissolved; grows with depth, random per half
+    const dis=Math.min(1,Math.max(0,(depth*1.35-.12-rnd()*.45)*2.2));
+    const d=P2.clone().sub(P1),full=d.length()-.05,L=full*(1-dis);
+    q.setFromUnitVectors(X,d.clone().normalize());
+    const ctr=P1.clone().add(d.clone().normalize().multiplyScalar(L/2));
+    m.compose(ctr,q,new THREE.Vector3(Math.max(L,.0001),1-dis*.4,1-dis*.4));rungs.setMatrixAt(k*2+h,m);
+    if(dis>0)for(let j=0;j<PPH;j++){
+      const u=1-dis*(rnd()) ; // particles from the missing part of the rung
+      const pp=P1.clone().lerp(P2,Math.min(1,(1-dis)+dis*rnd())*(full/(full+.05)));
+      pPos.push(pp.x,pp.y,pp.z);
+      const out=new THREE.Vector3(pp.x,0,pp.z).normalize();
+      pDir.push(out.x*(.3+rnd()*.7)+(rnd()-.5)*.6,(rnd()-.3)*.7,out.z*(.3+rnd()*.7)+(rnd()-.5)*.6);
+      pTh.push(dis);pSeed.push(rnd()*10);
+    }
   });
   m.compose(A,q.identity(),one);nodes.setMatrixAt(k*2,m);
   m.compose(B,q,one);nodes.setMatrixAt(k*2+1,m);
 }
 S.add(rungs,nodes);
+const pg=new THREE.BufferGeometry();
+pg.setAttribute('position',new THREE.Float32BufferAttribute(pPos,3));
+pg.setAttribute('aDir',new THREE.Float32BufferAttribute(pDir,3));
+pg.setAttribute('aDis',new THREE.Float32BufferAttribute(pTh,1));
+pg.setAttribute('aSeed',new THREE.Float32BufferAttribute(pSeed,1));
+const dnaDust=new THREE.Points(pg,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+  uniforms:{uT:{value:0},uS:{value:innerHeight*Math.min(devicePixelRatio,2)}},
+  vertexShader:`attribute vec3 aDir;attribute float aDis,aSeed;uniform float uT,uS;varying float vA;
+  void main(){float c=fract(uT*.06+aSeed*.1);
+    vec3 p=position+aDir*(aDis*.9+c*1.6)+vec3(sin(uT*.7+aSeed)*.08,c*.5,cos(uT*.6+aSeed)*.08);
+    vA=aDis*(1.-c)*(.55+.45*sin(uT*2.+aSeed*3.));
+    vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uS*.05/-mv.z*(.6+aDis*.6);}`,
+  fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(vec3(.35,1.,.25)*vA*smoothstep(.5,0.,d),1.);}`}));
+S.add(dnaDust);
 
 // project panels
 const TL=new THREE.TextureLoader();let loaded=0;
@@ -133,7 +160,7 @@ P.forEach((p,i)=>{
  var dust=new THREE.Points(g,new THREE.PointsMaterial({color:0x9fffb0,size:.03,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(dust)}
 
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.4,.45,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
 
 // UI
 const card=document.getElementById('card'),dots=document.getElementById('dots');
@@ -174,6 +201,7 @@ function frame(){
     p.g.position.y=hy(i)+1.25+Math.sin(t*.8+i)*.06});
   rungs.parent&&(rungs.material.opacity=1);
   dust.rotation.y=t*.02;
+  dnaDust.material.uniforms.uT.value=t;
   comp.render();requestAnimationFrame(frame);
 }
 frame();
