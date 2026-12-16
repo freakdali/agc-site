@@ -77,7 +77,6 @@ import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
-import {BokehPass} from 'three/addons/postprocessing/BokehPass.js';
 
 // Example content: replace with the real AR projects
 // display order of the video files
@@ -263,16 +262,16 @@ let loadingIdx=-1;
 function startLoad(i){const pn=panels[i];pn.started=true;loadingIdx=i;
   const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.crossOrigin='anonymous';
   const done=()=>{if(pn.ready)return;pn.ready=true;const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
-    pn.mat.map=vt;pn.mat.color.set(0xffffff);pn.mat.needsUpdate=true;loadingIdx=-1;if(i===cur){v.muted=!soundOn;v.play().catch(()=>{})}if(i===0)tryHide();pump()};
+    pn.mat.map=vt;pn.mat.color.set(0xffffff);pn.mat.needsUpdate=true;loadingIdx=-1;if(i===cur||i===target){v.muted=i===cur?!soundOn:true;v.play().catch(()=>{})}else{v.muted=true;v.play().then(()=>{if(i!==cur&&i!==target)v.pause()}).catch(()=>{})}if(i===0)tryHide();pump()};
   v.addEventListener('canplaythrough',done,{once:true});
   if(i===0)v.addEventListener('progress',()=>{if(v.duration&&v.buffered.length)ldProg=Math.max(ldProg,v.buffered.end(v.buffered.length-1)/v.duration)});
   v.addEventListener('error',()=>{loadingIdx=-1;pump()},{once:true});
   setTimeout(()=>{if(!pn.ready&&v.readyState>=3)done()},15000);
   v.src=P[i].vid;v.load();pn.video=v}
-function pump(){if(loadingIdx>=0)return;for(const i of [cur,cur+1]){if(i<0||i>=N)continue;if(!panels[i].started){startLoad(i);return}}}
+function pump(){if(loadingIdx>=0)return;for(const i of [cur,target,cur+1]){if(i<0||i>=N)continue;if(!panels[i].started){startLoad(i);return}}}
 let openT=0,soundOn=false;
 function onCurChange(){if(panels[cur]&&!panels[cur].opened)openT=clock.elapsedTime+.35;panels.forEach((pn,i)=>{if(!pn.video)return;
-  if(i===cur){if(pn.ready){pn.video.muted=!soundOn;pn.video.play().catch(()=>{})}}else{pn.video.pause();pn.video.muted=true}});pump()}
+  if(i===cur){if(pn.ready){pn.video.muted=!soundOn;pn.video.play().catch(()=>{})}}else if(i!==target){pn.video.pause();pn.video.muted=true}});pump()}
 function setSound(on){soundOn=on;sndBtn.textContent=on?'SOUND ON':'SOUND OFF';sndBtn.classList.toggle('on',on);
   const pn=panels[cur];if(pn&&pn.video){pn.video.muted=!on;if(on)pn.video.play().catch(()=>{})}}
 const sndBtn=document.getElementById('snd');sndBtn.onclick=e=>{e.stopPropagation();setSound(!soundOn)};
@@ -299,7 +298,6 @@ R.domElement.addEventListener('pointermove',e=>{ndc.set(e.clientX/innerWidth*2-1
  var dust=new THREE.Points(g,new THREE.PointsMaterial({color:0x9fffb0,size:.03,transparent:true,opacity:.5,depthWrite:false,blending:THREE.AdditiveBlending}));S.add(dust)}
 
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
-const bokeh=new BokehPass(S,C,{focus:9,aperture:.0045,maxblur:.0055});comp.addPass(bokeh);
 const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.4,.45,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
 
 // UI
@@ -331,7 +329,7 @@ const camAt=(s,out,look)=>{
 const cp=new THREE.Vector3(),lk=new THREE.Vector3();
 const clock=new THREE.Clock();
 // adaptive quality: if the machine struggles, drop depth of field and resolution
-let fpsN=0,fpsT=0,qualityCut=0;
+let fpsN=0,fpsT=0,qualityCut=0,lastTarget=0;
 function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   pos+=(target-pos)*(1-Math.exp(-dt*2.6));
@@ -339,6 +337,7 @@ function frame(){
   const mv=Math.abs(target-pos)>.04?1:.32;uDim.value+=(mv-uDim.value)*(1-Math.exp(-dt*(mv>uDim.value?6:1.5)));
   dust.material.opacity=.15+.35*uDim.value;
   camAt(pos,cp,lk);C.position.copy(cp);C.lookAt(lk);
+  if(target!==lastTarget){lastTarget=target;const pn=panels[target];if(pn&&pn.ready&&pn.video.paused){pn.video.muted=true;pn.video.play().catch(()=>{})}pump()}
   const k=Math.round(pos);
   if(k!==cur){cur=k;onCurChange();items.forEach((el,i)=>el.classList.toggle('on',i===k));btns.forEach((b,i)=>b.classList.toggle('on',i===k))}
   panels.forEach((p,i)=>{const f=Math.max(0,1-Math.abs(pos-i)*1.4);
@@ -349,10 +348,9 @@ function frame(){
   rungs.parent&&(rungs.material.opacity=1);
   dust.rotation.y=t*.02;
   dnaDust.material.uniforms.uT.value=t;uTs.value=t;
-  bokeh.uniforms.focus.value=C.position.distanceTo(panels[Math.max(0,Math.min(N-1,Math.round(pos)))].g.position);
   updDNA(pos);relParticles(pos,t);
-  if(!document.getElementById('load')&&qualityCut<2){fpsN++;fpsT+=dt;if(fpsT>2.5){const fps=fpsN/fpsT;fpsN=0;fpsT=0;
-    if(fps<48){qualityCut++;if(qualityCut===1){bokeh.enabled=false}else{R.setPixelRatio(1);comp.setPixelRatio(1)}}}}
+  if(!document.getElementById('load')&&qualityCut<1){fpsN++;fpsT+=dt;if(fpsT>2.5){const fps=fpsN/fpsT;fpsN=0;fpsT=0;
+    if(fps<48){qualityCut++;R.setPixelRatio(1);comp.setPixelRatio(1)}}}
   comp.render();requestAnimationFrame(frame);
 }
 frame();
