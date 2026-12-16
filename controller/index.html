@@ -36,7 +36,7 @@ html,body{margin:0;height:100%;background:#05030a;color:#f4f0fa;font:16px/1.5 'S
 .intro .pulse.b{animation-delay:1s}
 @keyframes pul{0%{transform:scale(.6);opacity:.95}100%{transform:scale(2.4);opacity:0}}
 .intro .dotc{fill:#fff}
-.intro .box{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 26px;border:1.5px solid rgba(255,255,255,.85);background:rgba(5,3,10,.72);font:600 clamp(14px,1.6vw,20px) Unbounded,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;white-space:nowrap;box-shadow:0 0 24px rgba(255,255,255,.25),inset 0 0 18px rgba(255,255,255,.08)}
+.intro .box{position:absolute;left:50%;top:auto;bottom:calc(28px + env(safe-area-inset-bottom));transform:translateX(-50%);padding:16px 26px;border:1.5px solid rgba(255,255,255,.85);background:rgba(5,3,10,.72);font:600 clamp(14px,1.6vw,20px) Unbounded,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;white-space:nowrap;box-shadow:0 0 24px rgba(255,255,255,.25),inset 0 0 18px rgba(255,255,255,.08)}
 .intro .box::before,.intro .box::after{content:"";position:absolute;width:12px;height:12px;border:2px solid #fff}
 .intro .box::before{left:-6px;top:-6px;border-right:0;border-bottom:0}
 .intro .box::after{right:-6px;bottom:-6px;border-left:0;border-top:0}
@@ -217,11 +217,8 @@ function setupKnobUI(){
   cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
   addEventListener('resize',()=>{if(act>=0)open(act)});
   const intro=document.getElementById('intro'),isvg=document.getElementById('introSvg');let introDone=false;
-  const drawIntro=()=>{if(introDone)return;const bx=intro.querySelector('.box');const ctr2=knobs.reduce((a,k)=>a.add(k.c),new THREE.Vector3()).multiplyScalar(1/knobs.length);
-    const [cx,cy]=toScreen(new THREE.Vector3(0,knobs[0].c.y,(knobs.reduce((a,k)=>Math.max(a,k.c.z),-9)+knobs.reduce((a,k)=>Math.min(a,k.c.z),9))/2).setX(ctr2.x));
-    bx.style.left=cx+'px';bx.style.top=cy+'px';const rr=Math.max(14,knobPx()*.9);let h=`<circle class="pulse" cx="${cx}" cy="${cy}" r="${rr*.8}"/><circle class="dotc" cx="${cx}" cy="${cy}" r="4"/>`;
-    knobs.forEach(k=>{const [x,y]=toScreen(k.c);const dx=x-cx,dy=y-cy,L=Math.hypot(dx,dy)||1;
-      h+=`<path class="ln" d="M${cx} ${cy}L${x-dx/L*rr} ${y-dy/L*rr}"/><circle class="pulse" cx="${x}" cy="${y}" r="${rr}"/><circle class="pulse b" cx="${x}" cy="${y}" r="${rr}"/>`});
+  const drawIntro=()=>{if(introDone)return;const rr=Math.max(14,knobPx()*.9);let h='';
+    knobs.forEach(k=>{const [x,y]=toScreen(k.c);h+=`<circle class="pulse" cx="${x}" cy="${y}" r="${rr}"/><circle class="pulse b" cx="${x}" cy="${y}" r="${rr}"/>`});
     isvg.innerHTML=h};
   setTimeout(()=>{drawIntro();intro.classList.add('on')},500);addEventListener('resize',drawIntro);
   const hideIntro=()=>{if(introDone)return;introDone=true;intro.classList.remove('on')};
@@ -269,7 +266,7 @@ load().then(g=>{
   ctl.target.copy(ctr);
   // straight top-down view, hexagon sides parallel to the screen edges, eye at the top
   fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(C.fov/2));let r=s2.x/(2*t*C.aspect)+s2.y;let dz=0;
-    if(knobs.length){const zs=knobs.map(k=>k.c.z),lo=Math.min(...zs)-.2,hi=Math.max(...zs)+.2;dz=(lo+hi)/2-ctr.z;r=Math.max(r,(hi-lo)/(2*t)+s2.y)}
+    if(knobs.length){const zs=knobs.map(k=>k.c.z),lo=Math.min(...zs)-.42,hi=Math.max(...zs)+.16;dz=(lo+hi)/2-ctr.z;r=Math.max(r,(hi-lo)/(2*t)+s2.y)}
     if(haloMat)haloMat.uniforms.uS.value=innerHeight*.18*Math.min(devicePixelRatio,2);C.up.set(0,0,1);C.position.set(ctr.x,ctr.y+r,ctr.z+dz);C.lookAt(ctr.x,ctr.y,ctr.z+dz);ctl.target.copy(ctr)};fit();
   setupInteractive(m);fit();
   status.classList.add('done');
