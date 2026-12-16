@@ -32,6 +32,8 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 #dots button.on i{background:#39ff14;border-color:#39ff14;box-shadow:0 0 10px #39ff14}
 .hint{position:fixed;z-index:3;bottom:calc(22px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.5;transition:opacity .6s;pointer-events:none}
 .hint.off{opacity:0}
+.hint .mb{display:none}
+@media (max-width:760px){.hint .dk{display:none}.hint .mb{display:inline}.hint{text-align:left;padding-left:20px}}
 #snd{all:unset;position:fixed;z-index:4;right:clamp(14px,3vw,40px);bottom:calc(20px + env(safe-area-inset-bottom));cursor:pointer;font-family:'Space Grotesk';font-size:11px;letter-spacing:.25em;padding:9px 14px;border:1px solid rgba(255,255,255,.35);border-radius:99px;color:rgba(255,255,255,.7)}
 #snd.on{border-color:#39ff14;color:#39ff14}
 #fs{position:fixed;inset:0;z-index:20;background:rgba(3,2,6,.94);display:grid;place-items:center;opacity:0;pointer-events:none;transition:opacity .35s}
@@ -40,7 +42,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 #fs .fsv{width:100%;height:100%;object-fit:cover;display:block}
 #fs .fsbox::after{content:"";position:absolute;inset:6px;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.12) 2px 3px)}
 #fs .fsbox.anim .fsv{animation:crt .9s cubic-bezier(.2,.7,.2,1) both}
-@keyframes crt{0%{clip-path:inset(49.8% 50% 49.8% 50%);filter:brightness(4)}28%{clip-path:inset(49.8% 0 49.8% 0);filter:brightness(4)}100%{clip-path:inset(0 0 0 0);filter:brightness(1)}}
+@keyframes crt{0%{clip-path:inset(49.7% 50% 49.7% 50%);filter:brightness(3) saturate(0)}30%{clip-path:inset(49.7% 0 49.7% 0);filter:brightness(3) saturate(0)}36%{filter:brightness(1.2)}100%{clip-path:inset(0 0 0 0);filter:none}}
 #fs .c{position:absolute;width:34px;height:34px;border:3px solid #39ff14}
 #fs .tl{left:-14px;top:-14px;border-right:0;border-bottom:0}#fs .tr{right:-14px;top:-14px;border-left:0;border-bottom:0}
 #fs .bl{left:-14px;bottom:-14px;border-right:0;border-top:0}#fs .br{right:-14px;bottom:-14px;border-left:0;border-top:0}
@@ -48,7 +50,8 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 #fs .lab{left:0}#fs .rec{right:0}
 #fs .x{all:unset;cursor:pointer;position:absolute;right:-56px;top:0;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(57,255,20,.6);color:#39ff14;font-size:16px}
 @media (max-width:760px){#fs .fsbox{height:min(80vh,calc(86vw*16/9))}#fs .x{right:0;top:auto;bottom:-56px}}
-#load{position:fixed;inset:0;z-index:9;background:#05030a;display:grid;place-items:center;font-family:Unbounded;letter-spacing:.3em;font-size:12px;transition:opacity .8s}
+#load{position:fixed;inset:0;z-index:30;background:#05030a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:Unbounded;letter-spacing:.3em;font-size:12px;color:#39ff14;transition:opacity .8s}
+#ldna{width:100px;height:160px}
 @media (max-width:760px){
  body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,rgba(5,3,10,.92) 45%);z-index:2;pointer-events:none}
  #card{left:20px;right:20px;width:auto;top:auto;bottom:calc(58px + env(safe-area-inset-bottom));transform:none;height:auto}
@@ -61,11 +64,11 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="load">LOADING</div>
+<div id="load"><canvas id="ldna" width="200" height="320"></canvas><div class="lt">LOADING <span id="lp">0</span>%</div></div>
 <header class="top"><h1>Augmented reality</h1><p>Freak Dali, selected projects</p></header>
 <div id="card"></div>
 <nav id="dots" aria-label="Projects"></nav>
-<div class="hint">Scroll to descend · click a video to expand</div>
+<div class="hint"><span class="dk">Scroll to descend · click a video to expand</span><span class="mb">Swipe · tap to expand</span></div>
 <button id="snd" type="button">SOUND OFF</button>
 <div id="fs"><div class="fsbox"><i class="c tl"></i><i class="c tr"></i><i class="c bl"></i><i class="c br"></i><div class="lab"></div><div class="rec">REC ●</div><button class="x" type="button" aria-label="Close">✕</button></div></div>
 <script type="module">
@@ -83,7 +86,7 @@ const N=P.length, DA=Math.PI/2, DY=3.3, R_STAIR=1.9, R_PANEL=4.4, R_CAM=9.6;
 const ang=i=>i*DA, hy=i=>-i*DY;
 
 const R=new THREE.WebGLRenderer({antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,2));R.setSize(innerWidth,innerHeight);
+R.setPixelRatio(Math.min(devicePixelRatio,1.5));R.setSize(innerWidth,innerHeight);
 R.toneMapping=THREE.ACESFilmicToneMapping;R.outputColorSpace=THREE.SRGBColorSpace;
 document.body.prepend(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color(0x05030a);S.fog=new THREE.FogExp2(0x05030a,.045);
@@ -199,6 +202,17 @@ S.add(dnaDust);updDNA(0);
 // project panels
 const TL=new THREE.TextureLoader();let loaded=0;
 const panels=[];
+// loading screen: spinning DNA, waits for the posters and the first video
+let ldProg=0,hidden=false;const lc=document.getElementById('ldna'),lx=lc.getContext('2d');
+(function ld(){if(hidden)return;const t=performance.now()/1000,W=200,H=320;lx.clearRect(0,0,W,H);
+  for(let k=0;k<26;k++){const y=14+k*11.5,ph=k*.42+t*2.4,x1=W/2+Math.sin(ph)*62,x2=W/2+Math.sin(ph+Math.PI)*62,z1=Math.cos(ph),z2=-z1;
+    lx.strokeStyle='rgba(57,255,20,'+(.12+.2*Math.abs(z1))+')';lx.lineWidth=2;lx.beginPath();lx.moveTo(x1,y);lx.lineTo(x2,y);lx.stroke();
+    [[x1,z1],[x2,z2]].forEach(([x,z])=>{lx.fillStyle='rgba(120,255,90,'+(.35+.6*(z+1)/2)+')';lx.beginPath();lx.arc(x,y,3+2*(z+1)/2,0,7);lx.fill()})}
+  document.getElementById('lp').textContent=Math.round(Math.min(.3*loaded/N+.7*ldProg,(loaded===N&&panels[0]&&panels[0].ready)?1:.99)*100);
+  requestAnimationFrame(ld)})();
+function tryHide(){if(hidden||loaded<N||!panels[0]||!panels[0].ready)return;hidden=true;document.getElementById('lp').textContent='100';
+  const el=document.getElementById('load');openT=clock.elapsedTime+.9;el.style.opacity=0;setTimeout(()=>el.remove(),900)}
+setTimeout(()=>{if(!hidden&&loaded===N){panels[0].ready=panels[0].ready||false;hidden=false;const el=document.getElementById('load');if(el){hidden=true;openT=clock.elapsedTime+.9;el.style.opacity=0;setTimeout(()=>el.remove(),900)}}},15000);
 // HUD frame drawn on a canvas: corner brackets, ticks, labels
 function hudTex(i){const W=600,H=1000,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
   const g='#39ff14',m=W*.075/1.18*1.18,mx=W*(.09/1.18),my=H*(.05/1.1);x.strokeStyle=g;x.fillStyle=g;
@@ -228,14 +242,17 @@ P.forEach((p,i)=>{
   mat.onBeforeCompile=sh=>{sh.uniforms.uOpen=uOpen;
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uOpen;').replace('#include <map_fragment>',`#include <map_fragment>
 #ifdef USE_MAP
-  float lx_=smoothstep(0.,.28,uOpen),ly_=smoothstep(.22,1.,uOpen);vec2 c_=abs(vMapUv-.5);
-  float in_=step(c_.x,lx_*.5)*step(c_.y,mix(.003,.5,ly_));
-  vec3 on_=diffuseColor.rgb*(.94+.06*sin(vMapUv.y*1100.))+vec3(.85,1.,.85)*pow(1.-ly_,2.)*1.6;
-  diffuseColor.rgb=mix(diffuseColor.rgb*.13,on_,in_);
+  float lx_=smoothstep(0.,.3,uOpen),ly_=smoothstep(.3,1.,uOpen);vec2 c_=abs(vMapUv-.5);
+  float hw_=lx_*.5,hh_=mix(.004,.5,ly_*ly_*(3.-2.*ly_));
+  float in_=step(c_.x,hw_)*step(c_.y,hh_);
+  float edge_=in_*(1.-ly_)*smoothstep(hh_-.012,hh_,c_.y);
+  vec3 on_=diffuseColor.rgb*(.94+.06*sin(vMapUv.y*1100.));
+  on_=mix(on_,vec3(.9,1.,.9),max(edge_,(1.-lx_*0.)*step(ly_,.001)));
+  diffuseColor.rgb=on_*in_;
 #endif`)};
   TL.load(p.img,tx=>{tx.colorSpace=THREE.SRGBColorSpace;if(!panels[i].ready){mat.map=tx;mat.color.set(0xffffff);mat.needsUpdate=true}
     const asp=tx.image.width/tx.image.height, h=5.4, w=h*asp;plane.scale.set(w,h,1);frame.scale.set(w+.16,h+.16,.12);edge.scale.set(w+.16,h+.16,.12);
-    if(++loaded===N)openT=clock.elapsedTime+.7,document.getElementById('load').style.opacity=0,setTimeout(()=>document.getElementById('load').remove(),900)});
+    if(++loaded===N)tryHide()});
   S.add(g);panels.push({g,mat,frame,edge,edgeMat,plane,uOpen,video:null,ready:false,started:false});
 });
 
@@ -244,8 +261,9 @@ let loadingIdx=-1;
 function startLoad(i){const pn=panels[i];pn.started=true;loadingIdx=i;
   const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.crossOrigin='anonymous';
   const done=()=>{if(pn.ready)return;pn.ready=true;const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
-    pn.mat.map=vt;pn.mat.color.set(0xffffff);pn.mat.needsUpdate=true;loadingIdx=-1;if(i===cur){v.muted=!soundOn;v.play().catch(()=>{})}pump()};
+    pn.mat.map=vt;pn.mat.color.set(0xffffff);pn.mat.needsUpdate=true;loadingIdx=-1;if(i===cur){v.muted=!soundOn;v.play().catch(()=>{})}if(i===0)tryHide();pump()};
   v.addEventListener('canplaythrough',done,{once:true});
+  if(i===0)v.addEventListener('progress',()=>{if(v.duration&&v.buffered.length)ldProg=Math.max(ldProg,v.buffered.end(v.buffered.length-1)/v.duration)});
   v.addEventListener('error',()=>{loadingIdx=-1;pump()},{once:true});
   setTimeout(()=>{if(!pn.ready&&v.readyState>=3)done()},15000);
   v.src=P[i].vid;v.load();pn.video=v}
@@ -280,7 +298,7 @@ R.domElement.addEventListener('pointermove',e=>{ndc.set(e.clientX/innerWidth*2-1
 
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
 const bokeh=new BokehPass(S,C,{focus:9,aperture:.0045,maxblur:.0055});comp.addPass(bokeh);
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.4,.45,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.4,.45,.6);comp.addPass(bloom);comp.addPass(new OutputPass());
 
 // UI
 const card=document.getElementById('card'),dots=document.getElementById('dots');
@@ -304,12 +322,14 @@ const camAt=(s,out,look)=>{
   const a=s*DA, y=-s*DY;
   const mob=innerWidth<760;
   // straight on: camera sits on the panel's normal, so the video is centred and never angled
-  const py=y+1.7, d=mob?Math.max(10.5,6.2/C.aspect):9.8, sh=mob?-.95:0;
+  const py=y+1.7, d=mob?Math.max(11.5,6.6/C.aspect):11.6, sh=mob?-.95:0;
   out.set(Math.cos(a)*(R_PANEL+d),py+sh,Math.sin(a)*(R_PANEL+d));
   look.set(Math.cos(a)*R_PANEL,py+sh,Math.sin(a)*R_PANEL);
 };
 const cp=new THREE.Vector3(),lk=new THREE.Vector3();
 const clock=new THREE.Clock();
+// adaptive quality: if the machine struggles, drop depth of field and resolution
+let fpsN=0,fpsT=0,qualityCut=0;
 function frame(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   pos+=(target-pos)*(1-Math.exp(-dt*2.6));
@@ -320,7 +340,7 @@ function frame(){
   const k=Math.round(pos);
   if(k!==cur){cur=k;onCurChange();items.forEach((el,i)=>el.classList.toggle('on',i===k));btns.forEach((b,i)=>b.classList.toggle('on',i===k))}
   panels.forEach((p,i)=>{const f=Math.max(0,1-Math.abs(pos-i)*1.4);
-    if(i===cur)p.uOpen.value=Math.min(1,Math.max(0,(t-openT)/.85));else p.uOpen.value=Math.max(0,p.uOpen.value-dt*3);
+    if(i===cur)p.uOpen.value=Math.min(1,Math.max(0,(t-openT)/1.1));else p.uOpen.value=Math.max(0,p.uOpen.value-dt*3);
     p.edgeMat.opacity=.25+f*.75;const lv=.3+.7*f;if(p.ready||p.mat.map)p.mat.color.setScalar(lv);
     p.g.position.y=hy(i)+1.7+Math.sin(t*.8+i)*.06});
   rungs.parent&&(rungs.material.opacity=1);
@@ -328,6 +348,8 @@ function frame(){
   dnaDust.material.uniforms.uT.value=t;uTs.value=t;
   bokeh.uniforms.focus.value=C.position.distanceTo(panels[Math.max(0,Math.min(N-1,Math.round(pos)))].g.position);
   updDNA(pos);relParticles(pos,t);
+  if(!document.getElementById('load')&&qualityCut<2){fpsN++;fpsT+=dt;if(fpsT>2.5){const fps=fpsN/fpsT;fpsN=0;fpsT=0;
+    if(fps<48){qualityCut++;if(qualityCut===1){bokeh.enabled=false}else{R.setPixelRatio(1);comp.setPixelRatio(1)}}}}
   comp.render();requestAnimationFrame(frame);
 }
 frame();
