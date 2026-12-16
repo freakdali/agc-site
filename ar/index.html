@@ -64,7 +64,7 @@ const P=[
  {t:'Hologram Stage',y:'2022',where:'Example project',d:'Holographic interfaces placed in the room around the audience.',img:'img/ar-hologram.jpg',link:'#'},
  {t:'AR for Print',y:'2022',where:'Example project',d:'Posters, books and packaging that open into animation when scanned.',img:'img/ar-tablet.jpg',link:'#'},
 ];
-const N=P.length, DA=Math.PI*0.95, DY=3.4, R_STAIR=2.3, R_PANEL=4.3, R_CAM=9.2;
+const N=P.length, DA=Math.PI/2, DY=2.6, R_STAIR=1.9, R_PANEL=4.4, R_CAM=9.6;
 const ang=i=>i*DA, hy=i=>-i*DY;
 
 const R=new THREE.WebGLRenderer({antialias:true});
@@ -77,37 +77,35 @@ const C=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,200);
 S.add(new THREE.HemisphereLight(0x8899ff,0x110818,.5));
 const key=new THREE.DirectionalLight(0xffffff,.9);key.position.set(5,10,6);S.add(key);
 
-// central axis of light
-const total=(N-1)*DA+1.6, yTop=1.2, yBot=hy(N-1)-2.2;
-const axisH=yTop-yBot;
-const axis=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,axisH,12),new THREE.MeshBasicMaterial({color:0x7dff66}));
-axis.position.y=(yTop+yBot)/2;S.add(axis);
-const axisGlow=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,axisH,16,1,true),new THREE.MeshBasicMaterial({color:0x39ff14,transparent:true,opacity:.035,depthWrite:false,blending:THREE.AdditiveBlending}));
-axisGlow.position.copy(axis.position);S.add(axisGlow);
-
-// spiral steps
-const STEP=.13, a0=-.9, a1=(N-1)*DA+.9, nSteps=Math.ceil((a1-a0)/STEP);
-const stepGeo=new THREE.BoxGeometry(1.7,.07,.42);
-const stepMat=new THREE.MeshStandardMaterial({color:0x1a1622,roughness:.55,metalness:.6,emissive:0x000000});
-const steps=new THREE.InstancedMesh(stepGeo,stepMat,nSteps);
-const edgeGeo=new THREE.BoxGeometry(1.7,.012,.012);
-const edges=new THREE.InstancedMesh(edgeGeo,new THREE.MeshBasicMaterial({color:0xffffff}),nSteps);
-const m=new THREE.Matrix4(),q=new THREE.Quaternion(),v=new THREE.Vector3(),one=new THREE.Vector3(1,1,1),col=new THREE.Color();
-for(let k=0;k<nSteps;k++){
-  const a=a0+k*STEP, y=-a/DA*DY;
-  q.setFromAxisAngle(new THREE.Vector3(0,1,0),-a);
-  v.set(Math.cos(a)*R_STAIR,y,Math.sin(a)*R_STAIR);
-  m.compose(v,q,one);steps.setMatrixAt(k,m);
-  const e=new THREE.Vector3(0,.04,.21).applyQuaternion(q).add(v);
-  m.compose(e,q,one);edges.setMatrixAt(k,m);
-  col.setHSL((k/nSteps*.8+.33)%1,.9,.55);edges.setColorAt(k,col);
+// DNA double helix
+const yTop=1.6, yBot=hy(N-1)-2.6, axisH=yTop-yBot;
+const R_H=1.9, a0=-1.2, a1=(N-1)*DA+1.2, yOf=a=>-a/DA*DY, PH=Math.PI*.78;
+const helixPts=(off)=>{const pts=[];for(let a=a0;a<=a1;a+=.05)pts.push(new THREE.Vector3(Math.cos(a+off)*R_H,yOf(a),Math.sin(a+off)*R_H));return pts};
+const mkStrand=(off,c)=>{const cur=new THREE.CatmullRomCurve3(helixPts(off));
+  const tube=new THREE.Mesh(new THREE.TubeGeometry(cur,600,.075,10,false),new THREE.MeshStandardMaterial({color:0x15121c,metalness:.6,roughness:.35,emissive:c,emissiveIntensity:.35}));
+  S.add(tube)};
+mkStrand(0,0x39ff14);mkStrand(PH,0xa23cff);
+// base pairs (rungs) + nodes
+const RSTEP=.32, nR=Math.ceil((a1-a0)/RSTEP);
+const rungGeo=new THREE.CylinderGeometry(.035,.035,1,8);rungGeo.rotateZ(Math.PI/2);
+const rungs=new THREE.InstancedMesh(rungGeo,new THREE.MeshBasicMaterial({color:0xffffff}),nR*2);
+const nodes=new THREE.InstancedMesh(new THREE.SphereGeometry(.11,16,12),new THREE.MeshStandardMaterial({color:0xffffff,metalness:.3,roughness:.3,emissive:0x222222}),nR*2);
+const m=new THREE.Matrix4(),q=new THREE.Quaternion(),one=new THREE.Vector3(1,1,1),col=new THREE.Color(),X=new THREE.Vector3(1,0,0);
+const BASE=[0x39ff14,0xa23cff,0x2f6bff,0xffd21a];
+for(let k=0;k<nR;k++){
+  const a=a0+k*RSTEP,y=yOf(a);
+  const A=new THREE.Vector3(Math.cos(a)*R_H,y,Math.sin(a)*R_H),B=new THREE.Vector3(Math.cos(a+PH)*R_H,y,Math.sin(a+PH)*R_H);
+  const M=A.clone().lerp(B,.5),gap=.06;
+  const bi=k%4, c1=BASE[bi], c2=BASE[(bi+1)%4];
+  [[A,M,c1],[M,B,c2]].forEach(([P1,P2,c],h)=>{
+    const d=P2.clone().sub(P1),L=d.length()-gap;q.setFromUnitVectors(X,d.clone().normalize());
+    const ctr=P1.clone().add(P2).multiplyScalar(.5).add(d.clone().normalize().multiplyScalar(h?gap/2:-gap/2));
+    m.compose(ctr,q,new THREE.Vector3(L,1,1));rungs.setMatrixAt(k*2+h,m);col.set(c);rungs.setColorAt(k*2+h,col);
+  });
+  m.compose(A,q.identity(),one);nodes.setMatrixAt(k*2,m);
+  m.compose(B,q,one);nodes.setMatrixAt(k*2+1,m);
 }
-S.add(steps,edges);
-
-// rails (helix lines)
-const rail=r=>{const pts=[];for(let a=a0;a<=a1;a+=.04)pts.push(new THREE.Vector3(Math.cos(a)*r,-a/DA*DY+.55,Math.sin(a)*r));
-  return new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.25}))};
-S.add(rail(R_STAIR+.85),rail(R_STAIR-.85));
+S.add(rungs,nodes);
 
 // project panels
 const TL=new THREE.TextureLoader();let loaded=0;
@@ -122,7 +120,7 @@ P.forEach((p,i)=>{
   frame.position.z=-.005;g.add(frame);
   // landing disc
   const disc=new THREE.Mesh(new THREE.RingGeometry(.55,.6,64),new THREE.MeshBasicMaterial({color:0x39ff14,transparent:true,opacity:.0,side:THREE.DoubleSide}));
-  disc.rotation.x=-Math.PI/2;disc.position.set(Math.cos(a)*R_STAIR,hy(i)+.05,Math.sin(a)*R_STAIR);S.add(disc);
+  disc.rotation.x=-Math.PI/2;disc.position.set(Math.cos(a)*R_PANEL,hy(i)-.05,Math.sin(a)*R_PANEL);S.add(disc);
   TL.load(p.img,tx=>{tx.colorSpace=THREE.SRGBColorSpace;mat.map=tx;mat.color.set(0xffffff);mat.needsUpdate=true;
     const asp=tx.image.width/tx.image.height, h=2.3, w=h*asp;plane.scale.set(w,h,1);frame.scale.set(w,h,1);
     if(++loaded===N)document.getElementById('load').style.opacity=0,setTimeout(()=>document.getElementById('load').remove(),900)});
@@ -174,6 +172,7 @@ function frame(){
   panels.forEach((p,i)=>{const f=Math.max(0,1-Math.abs(pos-i)*1.4);
     p.frame.material.opacity=f*.9;p.disc.material.opacity=.15+f*.7;p.mat.opacity=.35+.65*Math.max(f,.0);
     p.g.position.y=hy(i)+1.25+Math.sin(t*.8+i)*.06});
+  rungs.parent&&(rungs.material.opacity=1);
   dust.rotation.y=t*.02;
   comp.render();requestAnimationFrame(frame);
 }
