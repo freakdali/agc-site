@@ -51,13 +51,13 @@ const pct=document.getElementById('pct'),status=document.getElementById('status'
 const mobile=matchMedia('(max-width:900px),(pointer:coarse)').matches;
 if(mobile)hint.textContent='Drag to rotate · Pinch to zoom';
 
-const R=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true});
+const R=new THREE.WebGLRenderer({canvas:document.getElementById('gl'),antialias:true,logarithmicDepthBuffer:true});
 R.setPixelRatio(Math.min(devicePixelRatio,mobile?1.5:2));R.setSize(innerWidth,innerHeight);
 R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;
 R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
 const S=new THREE.Scene();S.background=new THREE.Color(0x05030a);S.fog=new THREE.Fog(0x05030a,9,20);
 const pm=new THREE.PMREMGenerator(R);S.environment=pm.fromScene(new RoomEnvironment(),.04).texture;S.environmentIntensity=.55;
-const C=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.01,200);
+const C=new THREE.PerspectiveCamera(32,innerWidth/innerHeight,.1,100);
 const ctl=new OrbitControls(C,R.domElement);ctl.enableDamping=true;ctl.dampingFactor=.06;ctl.enablePan=false;ctl.autoRotate=true;ctl.autoRotateSpeed=.6;
 ctl.addEventListener('start',()=>{hint.classList.add('gone');ctl.autoRotate=false;clearTimeout(ctl._t)});
 ctl.addEventListener('end',()=>{ctl._t=setTimeout(()=>ctl.autoRotate=true,6000)});
@@ -68,7 +68,7 @@ const rim=new THREE.DirectionalLight(0x8a7bff,.5);S.add(rim);
 S.add(new THREE.HemisphereLight(0x6a6080,0x0a0710,.35));
 
 const comp=new EffectComposer(R);comp.addPass(new RenderPass(S,C));
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.55,.5,.85);comp.addPass(bloom);comp.addPass(new OutputPass());
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.36,.4,.9);comp.addPass(bloom);comp.addPass(new OutputPass());
 
 async function load(){
   const res=await fetch('model.json');
@@ -81,7 +81,15 @@ async function load(){
 
 load().then(g=>{
   const m=g.scene;
-  m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(mt&&mt.transmission>0){mt.thickness=mt.thickness||.02}}});
+  let layer=0;
+  m.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(!mt)return;
+    // acrylic diffuser: plain frosted transparency instead of a transmission pass (that pass caused the doubled, warped center)
+    if(mt.transmission>0){const n=new THREE.MeshPhysicalMaterial({color:0xdfffe0,roughness:.35,clearcoat:mt.clearcoat||.8,clearcoatRoughness:.2,transparent:true,opacity:.22,depthWrite:false,side:THREE.DoubleSide});o.material=n;o.renderOrder=3;o.castShadow=false}
+    else if(mt.transparent){mt.depthWrite=false;o.renderOrder=2+(++layer)*.01;o.castShadow=false}
+    // tame the LEDs
+    if(mt.emissiveIntensity>1)mt.emissiveIntensity=Math.min(mt.emissiveIntensity,2.6);
+    if(o.material.emissiveMap)o.material.emissiveIntensity=Math.min(o.material.emissiveIntensity,.8);
+    o.material.polygonOffset=true;o.material.polygonOffsetFactor=-layer;o.material.polygonOffsetUnits=-layer});
   // center and scale to ~4 units across
   let box=new THREE.Box3().setFromObject(m);const sz=box.getSize(new THREE.Vector3());const k=4/Math.max(sz.x,sz.y,sz.z);m.scale.multiplyScalar(k);
   box=new THREE.Box3().setFromObject(m);const c=box.getCenter(new THREE.Vector3());m.position.sub(c);m.position.y+=box.getSize(new THREE.Vector3()).y/2;
@@ -90,7 +98,7 @@ load().then(g=>{
   // floor that catches shadows and the green glow
   const fl=new THREE.Mesh(new THREE.CircleGeometry(60,96),new THREE.MeshStandardMaterial({color:0x0a0810,roughness:.7,metalness:.1}));
   fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;S.add(fl);
-  const glow=new THREE.PointLight(0x39ff14,6,6,2);glow.position.set(ctr.x,s2.y+.3,ctr.z);S.add(glow);
+  const glow=new THREE.PointLight(0x39ff14,1.5,5,2);glow.position.set(ctr.x,s2.y+.3,ctr.z);S.add(glow);
   key.position.set(ctr.x+4,7,ctr.z+5);key.target.position.copy(ctr);S.add(key.target);
   const sc=key.shadow.camera;sc.left=-4;sc.right=4;sc.top=4;sc.bottom=-4;sc.near=1;sc.far=20;sc.updateProjectionMatrix();
   rim.position.set(ctr.x-5,3,ctr.z-4);
