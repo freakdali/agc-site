@@ -80,9 +80,9 @@ const ctl=new OrbitControls(C,R.domElement);ctl.enableDamping=true;ctl.dampingFa
 ctl.enabled=false; // view is fixed for now
 
 // lights: soft key + cool rim, the controller's own LEDs do the rest through bloom
-const key=new THREE.DirectionalLight(0xfff1e0,.14);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=12;key.shadow.blurSamples=20;S.add(key);
+const key=new THREE.DirectionalLight(0xfff1e0,.24);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=12;key.shadow.blurSamples=20;S.add(key);
 const rim=new THREE.DirectionalLight(0xe8e4f0,.1);S.add(rim);
-S.add(new THREE.HemisphereLight(0x6a6080,0x0a0710,.05));
+S.add(new THREE.HemisphereLight(0x6a6080,0x0a0710,.09));
 
 let fit=()=>{};
 // procedural wood grain for the madeirite panels, multiplied over the engraved textures
@@ -152,14 +152,20 @@ function setupInteractive(m){
     mt.onBeforeCompile=sh=>{sh.uniforms.uLv=lightU.uLv;sh.uniforms.uKc={value:knobs.map(k=>k.col)};
       sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aL;varying float vL;').replace('#include <begin_vertex>','#include <begin_vertex>\nvL=aL;');
       sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float uLv[64];uniform vec3 uKc[5];varying float vL;')
-        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat lv=vL<0.?'+base+':uLv[int(vL+.5)];if(vL>=0.){int ki=vL<39.5?int(vL/8.+.01):int(vL-40.+.5);totalEmissiveRadiance=uKc[ki]*1.6;diffuseColor.rgb=uKc[ki]*.25;}totalEmissiveRadiance*=lv;diffuseColor.rgb*=mix(.25,1.,lv);')};
+        .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\nfloat lv=vL<0.?'+base+':uLv[int(vL+.5)];if(vL>=0.){int ki=vL<39.5?int(vL/8.+.01):int(vL-40.+.5);totalEmissiveRadiance=uKc[ki]*2.2;diffuseColor.rgb=uKc[ki]*.25;}totalEmissiveRadiance*=lv;diffuseColor.rgb*=mix(.25,1.,lv);')};
     mt.needsUpdate=true}
   // 8 LEDs per knob, ranked clockwise on screen starting at 7:30, matching the ring UI
   const A0=Math.PI*.5-Math.PI/8,uiAng=(c,k)=>{const a=Math.atan2(-(c.z-k.c.z),-(c.x-k.c.x));return ((a-A0)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)};
   const L1=byName('Light.001');if(L1){const {out,n}=comps(L1);const id=new Float32Array(n).fill(-1);
     for(const p of out){const i=near(p.c);if(i>=0&&Math.hypot(p.c.x-knobs[i].c.x,p.c.z-knobs[i].c.z)<.15)(knobs[i].leds=knobs[i].leds||[]).push(p)}
     knobs.forEach((k,i)=>{(k.leds||[]).sort((x,y)=>uiAng(x.c,k)-uiAng(y.c,k)).forEach((p,j)=>{for(const q of p.list)id[q]=i*8+Math.min(j,7)})});
-    levelize(L1,null,'.0',id)}
+    levelize(L1,null,'.0',id);
+    const hp=[],hc=[],hi=[];knobs.forEach((k,i)=>(k.leds||[]).forEach(p=>{const j=id[p.list[0]];hp.push(p.c.x,p.c.y+.01,p.c.z);hc.push(k.col.r,k.col.g,k.col.b);hi.push(j)}));
+    const hg=new THREE.BufferGeometry();hg.setAttribute('position',new THREE.Float32BufferAttribute(hp,3));hg.setAttribute('color',new THREE.Float32BufferAttribute(hc,3));hg.setAttribute('aL',new THREE.Float32BufferAttribute(hi,1));
+    const hm=new THREE.ShaderMaterial({uniforms:{uLv:lightU.uLv,uS:{value:1}},transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending,
+      vertexShader:'attribute float aL;varying vec3 vC;varying float vA;uniform float uLv[64];uniform float uS;void main(){vC=color;vA=uLv[int(aL+.5)];vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;gl_PointSize=uS/-mv.z;}',
+      fragmentShader:'varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;float g=exp(-d*d*5.)*.9+exp(-d*d*28.)*.8;gl_FragColor=vec4(vC*g*vA*3.4,1.);}',vertexColors:true});
+    const halo=new THREE.Points(hg,hm);halo.renderOrder=10;halo.frustumCulled=false;S.add(halo);haloMat=hm}
   // the green ring under each knob follows its knob too
   levelize(byName('Light1.001'),p=>{const i=near(p.c);return i<0?-1:40+i},'.35');
   knobs.forEach((k,i)=>{k.ledBase=i*8;k.ringId=40+i});
@@ -174,7 +180,7 @@ function setupInteractive(m){
     mt.needsUpdate=true}
   setupKnobUI();
 }
-let knobLevels=null;
+let knobLevels=null,haloMat=null;
 // ---------- sound: one looping layer per knob, volume follows the knob ----------
 const SOUNDS=['audio/k1.wav','audio/k2.wav','audio/k3.wav','audio/k4.wav',null]; // 5th sound still to come
 let actx=null;const gains=[];
@@ -210,11 +216,11 @@ function setupKnobUI(){
   cvs.addEventListener('pointerup',up);cvs.addEventListener('pointercancel',up);
   addEventListener('resize',()=>{if(act>=0)open(act)});
   const intro=document.getElementById('intro'),isvg=document.getElementById('introSvg');let introDone=false;
-  const drawIntro=()=>{if(introDone)return;const bx=intro.querySelector('.box').getBoundingClientRect();const cx=bx.left+bx.width/2,cy=bx.top+bx.height/2;const rr=Math.max(14,knobPx()*.9);let h='';
-    knobs.forEach(k=>{const [x,y]=toScreen(k.c);
-      // elbow line: out of the knob horizontally toward the box, then straight to the box edge
-      const ex=x<cx?bx.left:bx.right,ey=Math.min(Math.max(y,bx.top+8),bx.bottom-8);const mx=x+(ex-x)*.55;
-      h+=`<path class="ln" d="M${x+(ex>x?rr:-rr)} ${y}H${mx}L${ex} ${ey}"/><circle class="pulse" cx="${x}" cy="${y}" r="${rr}"/><circle class="pulse b" cx="${x}" cy="${y}" r="${rr}"/><circle class="dotc" cx="${ex}" cy="${ey}" r="3"/>`});
+  const drawIntro=()=>{if(introDone)return;const bx=intro.querySelector('.box');const ctr2=knobs.reduce((a,k)=>a.add(k.c),new THREE.Vector3()).multiplyScalar(1/knobs.length);
+    const [cx,cy]=toScreen(new THREE.Vector3(0,knobs[0].c.y,(knobs.reduce((a,k)=>Math.max(a,k.c.z),-9)+knobs.reduce((a,k)=>Math.min(a,k.c.z),9))/2).setX(ctr2.x));
+    bx.style.left=cx+'px';bx.style.top=cy+'px';const rr=Math.max(14,knobPx()*.9);let h=`<circle class="pulse" cx="${cx}" cy="${cy}" r="${rr*.8}"/><circle class="dotc" cx="${cx}" cy="${cy}" r="4"/>`;
+    knobs.forEach(k=>{const [x,y]=toScreen(k.c);const dx=x-cx,dy=y-cy,L=Math.hypot(dx,dy)||1;
+      h+=`<path class="ln" d="M${cx} ${cy}L${x-dx/L*rr} ${y-dy/L*rr}"/><circle class="pulse" cx="${x}" cy="${y}" r="${rr}"/><circle class="pulse b" cx="${x}" cy="${y}" r="${rr}"/>`});
     isvg.innerHTML=h};
   setTimeout(()=>{drawIntro();intro.classList.add('on')},500);addEventListener('resize',drawIntro);
   const hideIntro=()=>{if(introDone)return;introDone=true;intro.classList.remove('on')};
@@ -236,7 +242,7 @@ async function load(){
 
 load().then(g=>{
   const m=g.scene;
-  m.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=.18}); // r160 has no scene.environmentIntensity
+  m.traverse(o=>{if(o.isMesh&&o.material&&'envMapIntensity' in o.material)o.material.envMapIntensity=.28}); // r160 has no scene.environmentIntensity
   let layer=0;
   m.traverse(o=>{if(!o.isMesh)return;o.castShadow=true;o.receiveShadow=true;const mt=o.material;if(!mt)return;
     // acrylic diffuser: plain frosted transparency instead of a transmission pass (that pass caused the doubled, warped center)
@@ -263,7 +269,7 @@ load().then(g=>{
   // straight top-down view, hexagon sides parallel to the screen edges, eye at the top
   fit=()=>{const t=Math.tan(THREE.MathUtils.degToRad(C.fov/2));let r=s2.x/(2*t*C.aspect)+s2.y;let dz=0;
     if(knobs.length){const zs=knobs.map(k=>k.c.z),lo=Math.min(...zs)-.2,hi=Math.max(...zs)+.2;dz=(lo+hi)/2-ctr.z;r=Math.max(r,(hi-lo)/(2*t)+s2.y)}
-    C.up.set(0,0,1);C.position.set(ctr.x,ctr.y+r,ctr.z+dz);C.lookAt(ctr.x,ctr.y,ctr.z+dz);ctl.target.copy(ctr)};fit();
+    if(haloMat)haloMat.uniforms.uS.value=innerHeight*.26*Math.min(devicePixelRatio,2);C.up.set(0,0,1);C.position.set(ctr.x,ctr.y+r,ctr.z+dz);C.lookAt(ctr.x,ctr.y,ctr.z+dz);ctl.target.copy(ctr)};fit();
   setupInteractive(m);fit();
   status.classList.add('done');
 }).catch(e=>{console.error(e);pct.textContent='The 3D model could not load.'});
