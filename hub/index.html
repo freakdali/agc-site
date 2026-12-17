@@ -1,63 +1,113 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Freak Dali — AR artist &amp; interactive installations</title>
-<meta name="description" content="Freak Dali: augmented reality art and interactive installations.">
+<title>Freak Dali</title>
+<meta name="description" content="Freak Dali: interactive art installations and augmented reality. Take a deep dive into my world.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
 <style>
 :root{--g:#39ff14;--bg:#050308}
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 html,body{margin:0;background:var(--bg);color:#fff;font-family:"Space Grotesk",system-ui,sans-serif}
-body{background:radial-gradient(ellipse 80% 40% at 50% 0,rgba(57,255,20,.07),transparent 70%),var(--bg);min-height:100vh}
 a{color:inherit;text-decoration:none}
-.top{display:flex;flex-direction:column;align-items:center;padding:clamp(28px,6vh,64px) 18px clamp(18px,4vh,40px)}
-.top img{width:min(560px,86vw);height:auto;filter:drop-shadow(0 0 18px rgba(255,255,255,.12))}
-.top .tag{margin-top:14px;font-size:11px;letter-spacing:.34em;text-transform:uppercase;opacity:.55;text-align:center}
-main{width:min(1180px,94vw);margin:0 auto;display:flex;flex-direction:column;gap:clamp(12px,2vw,22px)}
-.bn{position:relative;display:block;aspect-ratio:1373/397;overflow:hidden;border:1px solid rgba(255,255,255,.08);background:#000;transition:border-color .4s,box-shadow .4s,transform .5s cubic-bezier(.2,.7,.2,1)}
-.bn img{width:100%;height:100%;object-fit:cover;display:block;transition:transform 1.1s cubic-bezier(.2,.7,.2,1),filter .5s;filter:brightness(.88)}
-.bn:hover,.bn:focus-visible{border-color:var(--g);box-shadow:0 0 28px rgba(57,255,20,.22);outline:none}
-.bn:hover img,.bn:focus-visible img{transform:scale(1.03);filter:brightness(1.05)}
-.bn .lbl{position:absolute;right:14px;bottom:12px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:7px 11px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.18);opacity:0;transform:translateY(6px);transition:.4s}
-.bn:hover .lbl,.bn:focus-visible .lbl{opacity:1;transform:none;border-color:var(--g);color:var(--g)}
-.bn.soon{cursor:default}
-.bn.soon img{filter:brightness(.55) grayscale(.35)}
-.bn.soon:hover{border-color:rgba(255,255,255,.2);box-shadow:none}
-.bn.soon:hover img{transform:none;filter:brightness(.6) grayscale(.3)}
-.bn.soon .lbl{opacity:1;transform:none}
-footer{width:min(1180px,94vw);margin:clamp(28px,5vh,56px) auto 0;padding:22px 0 calc(28px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.24em;text-transform:uppercase}
-footer nav{display:flex;flex-wrap:wrap;gap:14px 28px}
-footer a{opacity:.7;transition:.3s}
+
+/* ---------- header ---------- */
+.top{display:flex;justify-content:center;padding:clamp(18px,3.2vh,34px) 18px clamp(12px,2.2vh,24px)}
+.top img{height:clamp(56px,9vh,96px);width:auto;display:block;filter:drop-shadow(0 0 18px rgba(255,255,255,.1))}
+
+/* ---------- banners ---------- */
+main{width:min(1180px,94vw);margin:0 auto;display:flex;flex-direction:column;gap:clamp(14px,2vw,24px)}
+.bn{position:relative;display:block;height:min(calc(min(1180px,94vw) / 3.1),calc((100svh - clamp(56px,9vh,96px) - clamp(30px,5.4vh,58px) - clamp(14px,2vw,24px) - 24px) / 2));min-height:150px;overflow:hidden;background:#000;border:1px solid rgba(255,255,255,.08);transition:border-color .4s,box-shadow .4s}
+.bn img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 45%;display:block;transition:transform 1.4s cubic-bezier(.2,.7,.2,1),filter .6s;filter:brightness(.92)}
+.bn .scrim{position:absolute;inset:0;pointer-events:none}
+.bn .t{position:absolute;top:50%;transform:translateY(-50%);pointer-events:none;white-space:nowrap}
+.bn h2{margin:0;font:700 clamp(18px,3.4vw,46px)/1.05 Unbounded,sans-serif;letter-spacing:.06em;text-transform:uppercase;text-shadow:0 3px 24px rgba(0,0,0,.7)}
+.bn .ln{width:clamp(60px,9vw,130px);height:2px;margin-top:clamp(10px,1.4vw,18px)}
+.bn .sub{margin-top:clamp(8px,1.2vw,14px);font:500 clamp(9px,1vw,13px) Unbounded,sans-serif;letter-spacing:.4em;text-transform:uppercase;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.bn .go{position:absolute;bottom:14px;font-size:10px;letter-spacing:.3em;text-transform:uppercase;padding:8px 12px;background:rgba(0,0,0,.6);border:1px solid rgba(255,255,255,.25);opacity:0;transform:translateY(6px);transition:.4s}
+.bn:hover,.bn:focus-visible{outline:none}
+.bn:hover img,.bn:focus-visible img{transform:scale(1.04);filter:brightness(1.04)}
+.bn:hover .go,.bn:focus-visible .go{opacity:1;transform:none}
+
+.bn.ins .scrim{background:linear-gradient(90deg,rgba(5,3,8,.85) 0,rgba(5,3,8,.6) 24%,transparent 46%),linear-gradient(rgba(5,3,8,.45),transparent 45%)}
+.bn.ins img{object-position:50% 100%}
+.bn.ins .t{left:clamp(18px,4vw,56px)}
+.bn h2{font-size:clamp(16px,2.4vw,32px)}
+.bn.ins h2{color:#fff}
+.bn.ins .ln{background:linear-gradient(90deg,#ff3fa4,#39ff14)}
+.bn.ins .sub{color:#ffd0e6}
+.bn.ins .go{right:14px}
+.bn.ins:hover{border-color:#ff5fb2;box-shadow:0 0 30px rgba(255,63,164,.28)}
+.bn.ins:hover .go{border-color:#ff8cc6;color:#ff8cc6}
+
+.bn.ar .scrim{background:linear-gradient(270deg,rgba(0,0,0,.85) 0,rgba(0,0,0,.6) 24%,transparent 48%)}
+.bn.ar .t{right:clamp(18px,4vw,56px);text-align:right}
+.bn.ar .ln{margin-left:auto;background:var(--g);box-shadow:0 0 8px var(--g)}
+.bn.ar h2{color:#fff;text-shadow:0 0 18px rgba(57,255,20,.5),0 3px 20px rgba(0,0,0,.8)}
+.bn.ar .sub{color:var(--g)}
+.bn.ar .go{left:14px}
+.bn.ar:hover{border-color:var(--g);box-shadow:0 0 30px rgba(57,255,20,.25)}
+.bn.ar:hover .go{border-color:var(--g);color:var(--g)}
+
+/* ---------- footer ---------- */
+footer{width:min(1180px,94vw);margin:clamp(40px,7vh,80px) auto 0;padding:26px 0 calc(30px + env(safe-area-inset-bottom));border-top:1px solid rgba(255,255,255,.08);
+  display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;justify-content:space-between;font-size:12px;letter-spacing:.22em;text-transform:uppercase}
+footer nav{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}
+footer a{opacity:.72;transition:.3s}
 footer a:hover{opacity:1;color:var(--g)}
-footer .s{opacity:.35}
-footer .s small{font-size:9px;margin-left:6px;letter-spacing:.2em}
+footer .s{opacity:.36}
+footer .s small{font-size:9px;margin-left:6px;letter-spacing:.18em}
+footer .c{opacity:.3;font-size:10px;width:100%;text-align:center;letter-spacing:.3em;margin-top:6px}
+
 @media (max-width:700px){
- .bn{aspect-ratio:1373/560}
- .bn .lbl{opacity:1;transform:none;font-size:9px;right:8px;bottom:8px;padding:5px 8px}
- footer{justify-content:center;text-align:center;font-size:13px}
- footer nav{justify-content:center}
+  .bn{height:auto;aspect-ratio:16/10}
+  .bn.ins img{object-position:52% 50%}
+  .bn.ar img{object-position:40% 50%}
+  .bn .t{white-space:normal}
+  .bn.ar .go{right:auto;left:8px}
+  .bn.ins .scrim{background:linear-gradient(90deg,rgba(5,3,8,.85),rgba(5,3,8,.4) 60%,transparent 85%)}
+  .bn.ar .scrim{background:linear-gradient(270deg,rgba(0,0,0,.88),rgba(0,0,0,.45) 60%,transparent 85%)}
+  .bn h2{font-size:clamp(17px,5.4vw,26px)}
+  .bn .sub{font-size:9px;letter-spacing:.3em}
+  .bn .go{opacity:1;transform:none;font-size:9px;right:8px;bottom:8px;padding:5px 8px}
+  footer{justify-content:center;text-align:center;font-size:12px}
+  footer nav{justify-content:center}
 }
 </style></head>
 <body>
-<header class="top">
-  <a href="./"><img src="img/logo.png" alt="Freak Dali" width="800" height="194"></a>
-  <div class="tag">Augmented reality · interactive installations</div>
-</header>
-<main>
-  <a class="bn" href="../ar/"><img src="img/b-ar.jpg" alt="Augmented Reality, AR art portfolio"><span class="lbl">Enter →</span></a>
-  <a class="bn" href="../"><img src="img/b-agc.jpg" alt="Anti-Gravitational Chamber"><span class="lbl">Enter →</span></a>
-  <a class="bn" href="../controller/"><img src="img/b-playme.jpg" alt="Play Me, interactive art installation"><span class="lbl">Enter →</span></a>
-  <div class="bn soon" aria-label="LPM, Live Painting Mapping, coming soon"><img src="img/b-lpm.jpg" alt="LPM, Live Painting Mapping"><span class="lbl">Coming soon</span></div>
+
+<header class="top"><a href="./" aria-label="Freak Dali home"><img src="img/logo.png" alt="Freak Dali" width="800" height="194"></a></header>
+
+<main id="work">
+  <a class="bn ins" href="https://freakdali.github.io/agc-site/">
+    <img src="img/bn-ins.jpg" alt="Hand-painted illustration of a glowing geometric art installation in the desert at night" width="1700" height="746">
+    <div class="scrim"></div>
+    <div class="t"><h2>Interactive<br>Art Installations</h2><div class="ln"></div><div class="sub">AGC · Play Me</div></div>
+    <span class="go">Enter →</span>
+  </a>
+  <a class="bn ar" href="https://freakdali.github.io/agc-site/ar/">
+    <img src="img/bn-ar.jpg" alt="Hand-painted glowing green DNA helix dissolving into particles" width="1792" height="746">
+    <div class="scrim"></div>
+    <div class="t"><h2>Augmented<br>Reality</h2><div class="ln"></div><div class="sub">AR art portfolio</div></div>
+    <span class="go">Enter →</span>
+  </a>
 </main>
+
 <footer>
   <nav>
+    <span class="s">LPM<small>soon</small></span>
+    <span class="s">Murals &amp; Paintings<small>soon</small></span>
     <span class="s">Tools<small>soon</small></span>
-    <a href="../ar/#hire">Contact</a>
+    <a href="https://freakdali.github.io/agc-site/ar/#hire">Contact</a>
   </nav>
   <nav>
     <a href="https://www.instagram.com/freak_dali" target="_blank" rel="noopener">Instagram</a>
     <a href="https://www.youtube.com/@freakdali8080" target="_blank" rel="noopener">YouTube</a>
+    <a href="https://www.facebook.com/freakdali" target="_blank" rel="noopener">Facebook</a>
   </nav>
+  <div class="c">© Freak Dali</div>
 </footer>
+
+
 </body></html>
