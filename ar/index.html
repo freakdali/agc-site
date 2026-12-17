@@ -13,7 +13,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 .top{position:fixed;top:clamp(14px,3vh,28px);left:0;right:0;text-align:center;z-index:3;pointer-events:none}
 .top h1{margin:0;font-family:Unbounded,sans-serif;font-weight:700;font-size:clamp(15px,2vw,22px);letter-spacing:.18em;text-transform:uppercase}
 .home{position:fixed;z-index:4;top:clamp(14px,2.6vh,26px);left:clamp(18px,4vw,48px);display:block;opacity:.9;transition:opacity .3s,filter .3s}
-.home img{display:block;height:clamp(30px,4.2vh,44px);width:auto}
+.home img{display:block;width:min(clamp(231px,37vh,396px),calc(50vw - 240px));height:auto}
 .home:hover{opacity:1}
 .top p a{color:inherit;text-decoration:none;pointer-events:auto}
 @media (max-width:760px){.home{display:none}}
@@ -81,7 +81,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 </head>
 <body>
 <div id="load"><canvas id="ldna" width="360" height="140"></canvas><div class="lt">LOADING <span id="lp">0</span>%</div></div>
-<a class="home" href="../hub/" aria-label="Freak Dali home"><img src="logo.png?v=2" alt="Freak Dali" width="400" height="97"></a>
+<a class="home" href="../hub/" aria-label="Freak Dali home"><img src="logo.png?v=3" alt="Freak Dali" width="800" height="194"></a>
 <header class="top"><h1>Augmented reality</h1><p><a href="../hub/">Freak Dali</a>, selected projects</p></header>
 <div id="card"></div>
 <nav id="dots" aria-label="Projects"></nav>
@@ -262,7 +262,7 @@ function hudTex(i){const W=600,H=1000,cv=document.createElement('canvas');cv.wid
   const lh=40,drawLogo=()=>{x.globalAlpha=.9;x.drawImage(LOGO,mx+4,H-my*.45-lh/2,lh*LOGO.width/LOGO.height,lh);x.globalAlpha=1;t.needsUpdate=true};
   if(LOGO.complete&&LOGO.naturalWidth)drawLogo();else LOGO.addEventListener('load',drawLogo);
   return t}
-const LOGO=new Image();LOGO.src='logo.png?v=2';
+const LOGO=new Image();LOGO.src='logo.png?v=3';
 P.forEach((p,i)=>{
   const g=new THREE.Group();const a=ang(i);
   g.position.set(Math.cos(a)*R_PANEL,hy(i)+1.7,Math.sin(a)*R_PANEL);
