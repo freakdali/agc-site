@@ -12,6 +12,10 @@ canvas{display:block;position:fixed;inset:0}
 body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 60% 70% at 50% 50%,transparent 45%,rgba(5,3,10,.75) 100%)}
 .top{position:fixed;top:clamp(14px,3vh,28px);left:0;right:0;text-align:center;z-index:3;pointer-events:none}
 .top h1{margin:0;font-family:Unbounded,sans-serif;font-weight:700;font-size:clamp(15px,2vw,22px);letter-spacing:.18em;text-transform:uppercase}
+.home{position:fixed;z-index:4;top:clamp(16px,3vh,28px);left:clamp(18px,4vw,48px);font-family:Unbounded;font-weight:700;letter-spacing:.2em;font-size:13px;color:#fff;text-decoration:none;opacity:.85}
+.home:hover{color:#39ff14}
+.top p a{color:inherit;text-decoration:none;pointer-events:auto}
+@media (max-width:760px){.home{display:none}}
 .top p{margin:6px 0 0;font-size:clamp(11px,1.1vw,13px);letter-spacing:.3em;text-transform:uppercase;opacity:.55}
 #card{position:fixed;z-index:3;left:clamp(18px,6vw,90px);top:50%;transform:translateY(-50%);width:min(380px,40vw);pointer-events:none}
 #card .it{position:absolute;left:0;top:0;width:100%;opacity:0;transform:translateY(24px);transition:opacity .6s,transform .6s}
@@ -76,7 +80,8 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 </head>
 <body>
 <div id="load"><canvas id="ldna" width="200" height="320"></canvas><div class="lt">LOADING <span id="lp">0</span>%</div></div>
-<header class="top"><h1>Augmented reality</h1><p>Freak Dali, selected projects</p></header>
+<a class="home" href="../hub/">FREAK DALI</a>
+<header class="top"><h1>Augmented reality</h1><p><a href="../hub/">Freak Dali</a>, selected projects</p></header>
 <div id="card"></div>
 <nav id="dots" aria-label="Projects"></nav>
 <form id="hire" autocomplete="on">
@@ -298,7 +303,7 @@ function startLoad(i){const pn=panels[i];pn.started=true;loadingIdx=i;
   v.play().then(()=>{if(i!==cur&&i!==target)v.pause()}).catch(()=>{})}
 // a first touch anywhere unlocks playback on strict mobile browsers
 addEventListener('pointerdown',()=>{const pn=panels[cur];if(pn&&pn.video&&pn.video.paused)pn.video.play().catch(()=>{})},{once:true});
-function pump(){if(loadingIdx>=0)return;for(const i of [cur,target,cur+1]){if(i<0||i>=N)continue;if(!panels[i].started){startLoad(i);return}}}
+function pump(){if(loadingIdx>=0)return;for(const i of [cur,target,cur+1,0]){if(i<0||i>=N)continue;if(!panels[i].started){startLoad(i);return}}}
 let openT=0,soundOn=false;
 function onCurChange(){if(panels[cur]&&!panels[cur].opened)openT=clock.elapsedTime+.35;panels.forEach((pn,i)=>{if(!pn.video)return;
   if(i===cur){if(pn.ready){pn.video.muted=!soundOn;pn.video.play().catch(()=>{})}}else if(i!==target){pn.video.pause();pn.video.muted=true}});pump()}
@@ -353,7 +358,7 @@ sizeHire();addEventListener('resize',sizeHire);
 const inHire=e=>hire.contains(e.target),scrollable=()=>hire.scrollHeight>hire.clientHeight+4;
 
 // scroll / swipe control
-let target=0,pos=0,cur=-1,acc=0,lastIn=0;
+let target=location.hash==='#hire'?N:0,pos=target,cur=-1,acc=0,lastIn=0;
 const hint=document.querySelector('.hint');
 const nudge=d=>{target=Math.max(0,Math.min(N,target+d));hint.classList.add('off')};
 addEventListener('wheel',e=>{if(inHire(e)&&scrollable())return;e.preventDefault();const now=performance.now();acc+=e.deltaY;

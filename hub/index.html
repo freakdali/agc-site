@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Freak Dali</title>
+<meta name="description" content="Freak Dali: augmented reality artist and creator of interactive art installations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--g:#39ff14}
+html,body{margin:0;height:100%;background:#05030a;color:#f2f2f2;font-family:'Space Grotesk',system-ui,sans-serif;overflow:hidden}
+a{color:inherit;text-decoration:none}
+header{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:clamp(16px,3vh,28px) clamp(18px,4vw,48px);pointer-events:none}
+header .brand{font-family:Unbounded;font-weight:700;letter-spacing:.2em;font-size:clamp(14px,1.5vw,18px);pointer-events:auto}
+header .tag{font-size:11px;letter-spacing:.28em;text-transform:uppercase;opacity:.55}
+main{position:fixed;inset:0;display:flex}
+.door{position:relative;flex:1;overflow:hidden;display:flex;align-items:flex-end;transition:flex .8s cubic-bezier(.2,.7,.2,1);cursor:pointer;isolation:isolate}
+.door+.door{border-left:1px solid rgba(255,255,255,.08)}
+.door:hover,.door:focus-visible{flex:1.55}
+.door .bg{position:absolute;inset:0;z-index:-1;transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .8s}
+.door canvas.bg{width:100%;height:100%}
+.door.ins .bg{background:url(img/agc.jpg) center/cover;filter:brightness(.42) saturate(1.1)}
+.door.ins::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 70% 60% at 50% 45%,rgba(162,60,255,.25),transparent 70%);animation:hue 12s linear infinite;mix-blend-mode:screen}
+@keyframes hue{to{filter:hue-rotate(360deg)}}
+.door.ins:hover .bg{transform:scale(1.05);filter:brightness(.6) saturate(1.2)}
+.door::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(transparent 40%,rgba(5,3,10,.9))}
+.door .txt{padding:0 clamp(20px,4vw,56px) calc(clamp(70px,13vh,120px) + env(safe-area-inset-bottom));max-width:560px}
+.door .k{font-size:12px;letter-spacing:.3em;color:var(--g);text-transform:uppercase}
+.door h2{font-family:Unbounded;font-weight:700;text-transform:uppercase;font-size:clamp(28px,4.2vw,62px);line-height:1;margin:12px 0 14px}
+.door p{margin:0 0 22px;font-size:clamp(14px,1.2vw,17px);line-height:1.5;opacity:.8;max-width:420px}
+.door .go{display:inline-flex;gap:12px;align-items:center;font-size:12px;letter-spacing:.25em;text-transform:uppercase;padding:12px 20px;border:1px solid rgba(255,255,255,.45);border-radius:99px;transition:.35s}
+.door:hover .go{border-color:var(--g);color:var(--g);gap:18px}
+nav.foot{position:fixed;z-index:5;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:clamp(14px,3vw,40px);padding:16px 16px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(5,3,10,.85) 60%);font-size:11px;letter-spacing:.25em;text-transform:uppercase}
+nav.foot a{opacity:.7;transition:.3s;white-space:nowrap}
+nav.foot a:hover{opacity:1;color:var(--g)}
+nav.foot a.soon{pointer-events:none;opacity:.35}
+nav.foot a.soon::after{content:" · soon";letter-spacing:.15em}
+@media (max-width:760px){
+ main{flex-direction:column}
+ .door+.door{border-left:0;border-top:1px solid rgba(255,255,255,.08)}
+ .door .txt{padding-bottom:22px}
+ main .door:last-child .txt{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+ header{padding-top:calc(14px + env(safe-area-inset-top))}
+ header .tag{display:none}
+ .door h2{font-size:clamp(26px,8vw,40px);margin:8px 0 8px}
+ .door p{margin-bottom:14px;font-size:14px}
+ nav.foot{gap:16px;font-size:10px;letter-spacing:.18em}
+}
+</style>
+</head>
+<body>
+<header><a class="brand" href="./">FREAK DALI</a><span class="tag">AR artist · interactive installations</span></header>
+<main>
+  <a class="door ar" href="../ar/">
+    <canvas class="bg" id="dna"></canvas>
+    <div class="txt"><div class="k">01</div><h2>Augmented<br>Reality</h2><p>Murals, prints, stickers and objects that come alive through the phone camera.</p><span class="go">Enter <span>→</span></span></div>
+  </a>
+  <a class="door ins" href="installations.html">
+    <div class="bg"></div>
+    <div class="txt"><div class="k">02</div><h2>Interactive<br>Installations</h2><p>Large scale works built for festivals and cities, where light, sound and water respond to people.</p><span class="go">Enter <span>→</span></span></div>
+  </a>
+</main>
+<nav class="foot">
+  <a class="soon" href="#">Murals &amp; Paintings</a>
+  <a class="soon" href="#">Tools</a>
+  <a href="../ar/#hire">Contact</a>
+</nav>
+<script>
+// glowing DNA behind the AR door: a slow rotating double helix drawn in 2D
+const cv=document.getElementById('dna'),x=cv.getContext('2d');let W,H,DPR;
+function rs(){DPR=Math.min(devicePixelRatio,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;x.setTransform(DPR,0,0,DPR,0,0)}
+rs();addEventListener('resize',rs);
+const dust=Array.from({length:120},()=>({x:Math.random(),y:Math.random(),s:Math.random()*1.6+.4,v:.02+Math.random()*.05}));
+let hover=0,hv=0;const door=document.querySelector('.door.ar');door.addEventListener('mouseenter',()=>hover=1);door.addEventListener('mouseleave',()=>hover=0);
+function draw(t){t/=1000;hv+=(hover-hv)*.06;x.clearRect(0,0,W,H);
+  const cx=W*.55,amp=Math.min(W*.22,150)*(1+hv*.15),step=22,n=Math.ceil(H/step)+4,spd=.6+hv*.6;
+  for(let k=-2;k<n;k++){const y=k*step+((t*28)%step),ph=y*.018+t*spd,z1=Math.cos(ph),x1=cx+Math.sin(ph)*amp,x2=cx+Math.sin(ph+Math.PI*.78)*amp,z2=Math.cos(ph+Math.PI*.78);
+    const fade=Math.min(1,y/(H*.25))*(1-Math.max(0,(y-H*.75)/(H*.25)));if(fade<=0)continue;
+    x.strokeStyle=`rgba(57,255,20,${(.08+.14*(z1+z2+2)/4)*fade})`;x.lineWidth=2;x.beginPath();x.moveTo(x1,y);x.lineTo(x2,y);x.stroke();
+    for(const [px,z] of [[x1,z1],[x2,z2]]){const r=2.5+2.5*(z+1)/2,a=(.25+.6*(z+1)/2)*fade;
+      x.fillStyle=`rgba(57,255,20,${a*.18})`;x.beginPath();x.arc(px,y,r*4,0,7);x.fill();
+      x.fillStyle=`rgba(150,255,120,${a})`;x.beginPath();x.arc(px,y,r,0,7);x.fill()}}
+  for(const d of dust){d.y-=d.v*.004*(1+hv*2);if(d.y<0)d.y=1;x.fillStyle=`rgba(140,255,120,${.25+.3*Math.sin(t+d.x*9)**2})`;x.fillRect(d.x*W,d.y*H,d.s,d.s)}
+  requestAnimationFrame(draw)}
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
