@@ -99,8 +99,16 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 // Example content: replace with the real AR projects
 // display order of the video files
 const ORDER=['04','01','02','03','07','05','08'];
-const P=ORDER.map((f,i)=>{const n=String(i+1).padStart(2,'0');
-  return {t:'AR project '+n,y:'',where:'Title coming soon',d:'Project description coming soon.',img:'vid/'+f+'.jpg',vid:'vid/'+f+'.mp4',link:'#'}});
+const INFO=[
+ ['AR Showreel','Showreel','A selection of augmented reality work: murals, prints, stickers and objects that come alive through the phone camera.'],
+ ['AR Bookmark','Print · Tristar Alchemy','A printed bookmark that opens into an animated alchemy book when scanned.'],
+ ['Eudaimonia Stickers','Stickers · Eudaimonia Festival','Festival stickers that reveal the flyers of the next two events in augmented reality. Soundtrack by Grouch.'],
+ ['Illuminarium','Fine art print · Jonathan Solter','A painting by Jonathan Solter brought to life in AR. Sound design by Vinney Tricks. Prints available at Threyda.'],
+ ['Crypto Genesis','Sticker','An AR sticker built on a movable image track, so the animation stays locked to the sticker as it moves.'],
+ ['Monarch Butterflies','AR map · Okies for Monarchs','An AR map showing the migration route of the monarch butterfly, created at the invitation of Okies for Monarchs.'],
+ ['AR Business Card','Print · custom design','A business card that animates when scanned. Custom designs available on request. Made with Artivive and After Effects.'],
+];
+const P=ORDER.map((f,i)=>({t:INFO[i][0],y:'',where:INFO[i][1],d:INFO[i][2],img:'vid/'+f+'.jpg',vid:'vid/'+f+'.mp4',link:'#'}));
 const N=P.length, DA=Math.PI/2, DY=3.3, R_STAIR=1.9, R_PANEL=4.4, R_CAM=9.6;
 const ang=i=>i*DA, hy=i=>-i*DY;
 
