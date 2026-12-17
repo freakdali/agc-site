@@ -276,16 +276,20 @@ P.forEach((p,i)=>{
 });
 
 // sequential video loading: only the current project and the next one, one download at a time
-let loadingIdx=-1;
+let loadingIdx=-1;const vbin=document.createElement('div');vbin.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;overflow:hidden;pointer-events:none;z-index:-1';document.body.appendChild(vbin);
 function startLoad(i){const pn=panels[i];pn.started=true;loadingIdx=i;
-  const v=document.createElement('video');v.muted=true;v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.crossOrigin='anonymous';
+  const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.setAttribute('muted','');v.loop=true;v.playsInline=true;v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.preload='auto';v.crossOrigin='anonymous';vbin.appendChild(v);
   const done=()=>{if(pn.ready)return;pn.ready=true;const vt=new THREE.VideoTexture(v);vt.colorSpace=THREE.SRGBColorSpace;
     pn.mat.map=vt;pn.mat.color.set(0xffffff);pn.mat.needsUpdate=true;loadingIdx=-1;if(i===cur||i===target){v.muted=i===cur?!soundOn:true;v.play().catch(()=>{})}else{v.muted=true;v.play().then(()=>{if(i!==cur&&i!==target)v.pause()}).catch(()=>{})}if(i===0)tryHide();pump()};
-  v.addEventListener('canplaythrough',done,{once:true});
+  // iOS Safari ignores preload: it only fetches once play() is called, and may never fire canplaythrough
+  ['canplaythrough','canplay','loadeddata'].forEach(ev=>v.addEventListener(ev,()=>{if(v.readyState>=2)done()},{once:true}));
   if(i===0)v.addEventListener('progress',()=>{if(v.duration&&v.buffered.length)ldProg=Math.max(ldProg,v.buffered.end(v.buffered.length-1)/v.duration)});
   v.addEventListener('error',()=>{loadingIdx=-1;pump()},{once:true});
-  setTimeout(()=>{if(!pn.ready&&v.readyState>=3)done()},15000);
-  v.src=P[i].vid;v.load();pn.video=v}
+  setTimeout(()=>{if(!pn.ready&&v.readyState>=2)done()},15000);
+  v.src=P[i].vid;v.load();pn.video=v;
+  v.play().then(()=>{if(i!==cur&&i!==target)v.pause()}).catch(()=>{})}
+// a first touch anywhere unlocks playback on strict mobile browsers
+addEventListener('pointerdown',()=>{const pn=panels[cur];if(pn&&pn.video&&pn.video.paused)pn.video.play().catch(()=>{})},{once:true});
 function pump(){if(loadingIdx>=0)return;for(const i of [cur,target,cur+1]){if(i<0||i>=N)continue;if(!panels[i].started){startLoad(i);return}}}
 let openT=0,soundOn=false;
 function onCurChange(){if(panels[cur]&&!panels[cur].opened)openT=clock.elapsedTime+.35;panels.forEach((pn,i)=>{if(!pn.video)return;
@@ -299,7 +303,7 @@ let fsOpen=false;
 function openFS(i){const pn=panels[i];if(!pn.video)return;fsOpen=true;fsLab.textContent='AR//'+String(i+1).padStart(2,'0')+'  ·  '+P[i].t.toUpperCase();
   const v=pn.video;v.className='fsv';fsBox.prepend(v);fs.classList.add('on');fsBox.classList.remove('anim');void fsBox.offsetWidth;fsBox.classList.add('anim');
   setSound(true);v.play().catch(()=>{})}
-function closeFS(){if(!fsOpen)return;fsOpen=false;fs.classList.remove('on');const v=fsBox.querySelector('video');if(v)setTimeout(()=>{if(!fsOpen)v.remove()},400)}
+function closeFS(){if(!fsOpen)return;fsOpen=false;fs.classList.remove('on');const v=fsBox.querySelector('video');if(v)setTimeout(()=>{if(!fsOpen){v.className='';vbin.appendChild(v);v.play().catch(()=>{})}},400)}
 fs.addEventListener('click',e=>{if(e.target===fs||e.target.classList.contains('x'))closeFS()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeFS()});
 const ray=new THREE.Raycaster(),ndc=new THREE.Vector2();let downXY=null;
