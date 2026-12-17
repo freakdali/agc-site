@@ -67,7 +67,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 #fs .x{all:unset;cursor:pointer;position:absolute;right:-56px;top:0;width:40px;height:40px;display:grid;place-items:center;border:1px solid rgba(57,255,20,.6);color:#39ff14;font-size:16px}
 @media (max-width:760px){#fs .fsbox{height:min(80vh,calc(86vw*16/9))}#fs .x{right:0;top:auto;bottom:-56px}}
 #load{position:fixed;inset:0;z-index:30;background:#05030a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;font-family:Unbounded;letter-spacing:.3em;font-size:12px;color:#39ff14;transition:opacity .8s}
-#ldna{width:100px;height:160px}
+#load #ldna{position:static;inset:auto;width:180px;height:70px;display:block}
 @media (max-width:760px){
  body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:46vh;background:linear-gradient(transparent,rgba(5,3,10,.92) 45%);z-index:2;pointer-events:none}
  #card{left:20px;right:20px;width:auto;top:auto;bottom:calc(58px + env(safe-area-inset-bottom));transform:none;height:auto}
@@ -80,7 +80,7 @@ body::before{content:"";position:fixed;inset:0;z-index:1;pointer-events:none;bac
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div id="load"><canvas id="ldna" width="200" height="320"></canvas><div class="lt">LOADING <span id="lp">0</span>%</div></div>
+<div id="load"><canvas id="ldna" width="360" height="140"></canvas><div class="lt">LOADING <span id="lp">0</span>%</div></div>
 <a class="home" href="../hub/" aria-label="Freak Dali home"><img src="logo.png?v=2" alt="Freak Dali" width="400" height="97"></a>
 <header class="top"><h1>Augmented reality</h1><p><a href="../hub/">Freak Dali</a>, selected projects</p></header>
 <div id="card"></div>
@@ -237,10 +237,10 @@ const TL=new THREE.TextureLoader();let loaded=0;
 const panels=[];
 // loading screen: spinning DNA, waits for the posters and the first video
 let ldProg=0,hidden=false;const lc=document.getElementById('ldna'),lx=lc.getContext('2d');
-(function ld(){if(hidden)return;const t=performance.now()/1000,W=200,H=320;lx.clearRect(0,0,W,H);
-  for(let k=0;k<26;k++){const y=14+k*11.5,ph=k*.42+t*2.4,x1=W/2+Math.sin(ph)*62,x2=W/2+Math.sin(ph+Math.PI)*62,z1=Math.cos(ph),z2=-z1;
-    lx.strokeStyle='rgba(57,255,20,'+(.12+.2*Math.abs(z1))+')';lx.lineWidth=2;lx.beginPath();lx.moveTo(x1,y);lx.lineTo(x2,y);lx.stroke();
-    [[x1,z1],[x2,z2]].forEach(([x,z])=>{lx.fillStyle='rgba(120,255,90,'+(.35+.6*(z+1)/2)+')';lx.beginPath();lx.arc(x,y,3+2*(z+1)/2,0,7);lx.fill()})}
+(function ld(){if(hidden)return;const t=performance.now()/1000,W=360,H=140;lx.clearRect(0,0,W,H);
+  for(let k=0;k<30;k++){const x=12+k*11.6,ph=k*.42+t*2.4,y1=H/2+Math.sin(ph)*30,y2=H/2+Math.sin(ph+Math.PI)*30,z1=Math.cos(ph),z2=-z1;
+    lx.strokeStyle='rgba(57,255,20,'+(.1+.18*Math.abs(z1))+')';lx.lineWidth=1;lx.beginPath();lx.moveTo(x,y1);lx.lineTo(x,y2);lx.stroke();
+    [[y1,z1],[y2,z2]].forEach(([y,z])=>{lx.fillStyle='rgba(120,255,90,'+(.35+.6*(z+1)/2)+')';lx.beginPath();lx.arc(x,y,1.6+1.4*(z+1)/2,0,7);lx.fill()})}
   document.getElementById('lp').textContent=Math.round(Math.min(.3*loaded/N+.7*ldProg,(loaded===N&&panels[0]&&panels[0].ready)?1:.99)*100);
   requestAnimationFrame(ld)})();
 function tryHide(){if(hidden||loaded<N||!panels[0]||!panels[0].ready)return;hidden=true;document.getElementById('lp').textContent='100';
@@ -255,9 +255,14 @@ function hudTex(i){const W=600,H=1000,cv=document.createElement('canvas');cv.wid
   for(let k=0;k<=20;k++){const yy=my+40+k*(H-2*my-80)/20;x.fillRect(mx*.35,yy,k%5?10:22,2);x.fillRect(W-mx*.35-(k%5?10:22),yy,k%5?10:22,2)}
   x.font='600 26px "Space Grotesk",monospace';x.textBaseline='middle';
   x.fillText('AR//'+String(i+1).padStart(2,'0'),mx+4,my*.45);x.textAlign='right';x.fillText('REC ●',W-mx-4,my*.45);
-  x.textAlign='left';x.globalAlpha=.75;x.font='500 20px "Space Grotesk",monospace';x.fillText('FREAK DALI · AUGMENTED REALITY',mx+4,H-my*.45);
+  x.textAlign='left';x.globalAlpha=.75;x.font='500 20px "Space Grotesk",monospace';
   x.textAlign='right';x.fillText('LAT '+(37.7+i*.013).toFixed(3),W-mx-4,H-my*.45);
-  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
+  const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  // the graffiti logo in the lower-left corner of the frame
+  const lh=40,drawLogo=()=>{x.globalAlpha=.9;x.drawImage(LOGO,mx+4,H-my*.45-lh/2,lh*LOGO.width/LOGO.height,lh);x.globalAlpha=1;t.needsUpdate=true};
+  if(LOGO.complete&&LOGO.naturalWidth)drawLogo();else LOGO.addEventListener('load',drawLogo);
+  return t}
+const LOGO=new Image();LOGO.src='logo.png?v=2';
 P.forEach((p,i)=>{
   const g=new THREE.Group();const a=ang(i);
   g.position.set(Math.cos(a)*R_PANEL,hy(i)+1.7,Math.sin(a)*R_PANEL);
