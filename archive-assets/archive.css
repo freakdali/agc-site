@@ -1,0 +1,74 @@
+/* Archive helpers: replace Squarespace runtime pieces with static equivalents */
+.arch-video{display:block;background:#000}
+.arch-bgvideo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sqs-video-wrapper[data-embed]{position:relative;cursor:pointer;aspect-ratio:16/9;overflow:hidden}
+.sqs-video-wrapper[data-embed] .sqs-video-overlay{position:absolute;inset:0}
+.sqs-video-wrapper[data-embed] .sqs-video-overlay img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sqs-video-wrapper[data-embed] iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+video.arch-gif{display:block;width:100%;height:100%;object-fit:cover}
+/* list-section carousels (static scroll-snap version) */
+.arch-carousel .user-items-list-carousel__slideshow-holder,.arch-carousel .user-items-list-carousel__slides-revealer{height:auto!important;overflow:visible!important}
+.arch-carousel .user-items-list-carousel__slides{display:flex!important;gap:20px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;position:relative!important;height:auto!important;margin:0;padding:0;list-style:none}
+.arch-carousel .user-items-list-carousel__slides::-webkit-scrollbar{display:none}
+.arch-carousel .user-items-list-carousel__slide{position:relative!important;transform:none!important;left:auto!important;top:auto!important;flex:0 0 calc((100% - 20px * (var(--arch-cols) - 1)) / var(--arch-cols));width:auto!important;scroll-snap-align:start;opacity:1!important;visibility:visible!important}
+.arch-carousel .user-items-list-carousel__media-inner{position:relative;overflow:hidden;width:100%!important}
+.arch-carousel .user-items-list-carousel__media-inner[data-media-aspect-ratio="1:1"]{aspect-ratio:1/1}
+.arch-carousel .user-items-list-carousel__media-inner[data-media-aspect-ratio="4:3"]{aspect-ratio:4/3}
+.arch-carousel .user-items-list-carousel__media-inner[data-media-aspect-ratio="3:2"]{aspect-ratio:3/2}
+.arch-carousel .user-items-list-carousel__media-inner[data-media-aspect-ratio="16:9"]{aspect-ratio:16/9}
+.arch-carousel .user-items-list-carousel__media-inner[data-media-aspect-ratio="2:3"]{aspect-ratio:2/3}
+.arch-carousel .user-items-list-carousel__media-inner[data-media-aspect-ratio="3:4"]{aspect-ratio:3/4}
+.arch-carousel .user-items-list-carousel__media-inner img,.arch-carousel .user-items-list-carousel__media-inner video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;opacity:1!important}
+@media (max-width:767px){.arch-carousel .user-items-list-carousel__slide{flex-basis:85%}}
+.arch-carousel .user-items-list-carousel__slide{display:flex!important;flex-direction:column!important}
+.arch-carousel .user-items-list-carousel__slide>*{width:100%!important;max-width:100%!important}
+/* section background image effects (liquid / parallax) rendered as plain images */
+.section-background-content{position:absolute;inset:0;overflow:hidden}
+.section-background-content canvas{display:none!important}
+.section-background-content img.background-image-fx{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover;opacity:1!important;visibility:visible!important;transform:none!important;display:block!important}
+
+/* gallery slideshow (fade) */
+.arch-slideshow .gallery-slideshow-item{position:absolute!important;inset:0;opacity:0!important;visibility:hidden!important;transition:opacity .8s ease,visibility .8s;transform:none!important;z-index:0}
+.arch-slideshow .gallery-slideshow-item.arch-on{opacity:1!important;visibility:visible!important;z-index:1}
+.arch-slideshow .gallery-slideshow-list{position:relative;height:100%}
+.arch-slideshow .gallery-slideshow-item-wrapper,.arch-slideshow .gallery-slideshow-item-src,.arch-slideshow .gallery-slideshow-item-img{height:100%;width:100%}
+.arch-slideshow .gallery-slideshow-control-prev,.arch-slideshow .gallery-slideshow-control-next{z-index:3}
+/* gallery reel */
+.arch-reel{height:auto!important}
+.arch-reel .gallery-reel-wrapper{height:auto!important;position:relative}
+.arch-reel .gallery-reel-list{display:flex!important;align-items:flex-start;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;height:auto!important;padding:0 8vw;position:relative!important}
+.arch-reel .gallery-reel-list::-webkit-scrollbar{display:none}
+.arch-reel .gallery-reel-item{position:relative!important;transform:none!important;left:auto!important;flex:0 0 auto;height:auto!important;width:calc(min(76vh,62vw) * 1.33)!important;max-width:84vw;scroll-snap-align:center;opacity:1!important;visibility:visible!important}
+.arch-reel .gallery-reel-item-wrapper{aspect-ratio:var(--ar,4/3);width:100%;overflow:hidden}
+.arch-reel .gallery-reel-item-src,.arch-reel .gallery-reel-item-src img{width:100%!important;height:100%!important;object-fit:cover}
+.arch-reel .gallery-reel-control{z-index:3}
+.arch-reel .gallery-reel-item-wrapper{position:relative!important;inset:auto!important;height:auto!important}
+.arch-reel .gallery-reel-item-src{position:absolute!important;inset:0!important}
+.arch-reel .gallery-reel-item-src img{position:absolute;inset:0}
+.arch-reel .gallery-caption{position:static!important;opacity:1!important;visibility:visible!important}
+.arch-slideshow .gallery-slideshow-wrapper{width:100%}
+.arch-slideshow .gallery-slideshow-list{position:absolute!important;top:0;bottom:0;left:0;right:0;width:auto!important;margin:0 3.2%!important}
+.arch-reel .gallery-reel-item-wrapper{z-index:auto!important}
+.arch-reel .gallery-reel-item-src{display:block!important;opacity:1!important;animation:none!important}
+.arch-reel .gallery-caption-reel{opacity:1!important;visibility:visible!important}
+.sqs-image-shape-container-element.has-aspect-ratio>video.arch-gif{position:absolute;top:0;left:0}
+.section-background>video.arch-gif{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* native videos: show the whole frame, fitted to the layout cell like the original player */
+.arch-native .native-video-player>video.arch-video{object-fit:contain!important;background:transparent}
+.fe-block .sqs-block-video:has(.arch-native),.fe-block .sqs-block-video:has(.arch-native) .sqs-block-content,.fe-block .sqs-block-video:has(.arch-native) .intrinsic,.fe-block .sqs-block-video:has(.arch-native) .embed-block-wrapper{height:100%!important}
+.fe-block .arch-native{position:relative;height:100%}
+.fe-block .arch-native .native-video-player{position:absolute!important;inset:0;aspect-ratio:auto!important;height:auto!important;width:auto!important}
+
+/* strips & masonry galleries (responsive) */
+.arch-strips{display:grid!important;grid-template-columns:repeat(var(--arch-cols),1fr);gap:var(--arch-gap,0px);height:auto!important;position:relative}
+.arch-strips>figure{position:relative!important;transform:none!important;width:auto!important;margin:0}
+.arch-masonry{display:block!important;column-count:var(--arch-cols);column-gap:var(--arch-gap,20px);height:auto!important;padding:0 34px}
+.arch-masonry>figure{position:relative!important;transform:none!important;width:auto!important;margin:0 0 var(--arch-gap,20px);break-inside:avoid}
+.arch-strips .gallery-strips-item-wrapper,.arch-masonry .gallery-masonry-item-wrapper{position:relative!important;overflow:hidden;width:100%;height:auto}
+.arch-strips .gallery-strips-item-wrapper img,.arch-strips .gallery-strips-item-wrapper video,.arch-masonry .gallery-masonry-item-wrapper img,.arch-masonry .gallery-masonry-item-wrapper video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
+@media (max-width:767px){.arch-strips{grid-template-columns:repeat(2,1fr);gap:10px}.arch-masonry{column-count:2;column-gap:10px;padding:0 10px}.arch-masonry>figure{margin-bottom:10px}}
+
+.arch-masonry.arch-masonry-js{display:flex!important;column-count:auto;gap:var(--arch-gap,20px);align-items:flex-start}
+.arch-masonry-js>.arch-mcol{flex:1 1 0;min-width:0}
+.arch-masonry-js .arch-mcol>figure{position:relative!important;transform:none!important;width:auto!important;margin:0 0 var(--arch-gap,20px)}
+@media (max-width:767px){.arch-masonry.arch-masonry-js{gap:10px}.arch-masonry-js .arch-mcol>figure{margin-bottom:10px}}
